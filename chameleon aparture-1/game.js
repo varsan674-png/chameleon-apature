@@ -13,6 +13,7 @@ const railValue = document.getElementById('railValue');
 const gazeValue = document.getElementById('gazeValue');
 const stageValue = document.getElementById('stageValue');
 const attemptValue = document.getElementById('attemptValue');
+const railRoute = document.getElementById('railRoute');
 const tutorialCard = document.getElementById('tutorialCard');
 const tutorialStep = document.getElementById('tutorialStep');
 const tutorialTitle = document.getElementById('tutorialTitle');
@@ -319,12 +320,38 @@ function railPreviewPosition(nodeIndex) {
 }
 
 function drawRailNetwork() {
+  const routeTarget=silhouetteTargets[captureIndex];
+  let routeRail=-1;
+  if (routeTarget) {
+    routeRail=railNames.map((_,index)=>({index,distance:Math.abs(railY(index)-routeTarget.y*h)})).sort((a,b)=>a.distance-b.distance)[0].index;
+    railRoute.textContent=`${routeTarget.name} → rail ${railNames[routeRail]}`;
+  } else {
+    railRoute.textContent='Network route secured';
+  }
+
+  if (routeTarget && routeRail>=0) {
+    ctx.save();
+    ctx.beginPath();
+    ctx.setLineDash([5,7]);
+    ctx.moveTo(routeTarget.x*w, routeTarget.y*h);
+    ctx.lineTo(w*.5, railY(routeRail));
+    ctx.strokeStyle='rgba(165,255,90,.22)';
+    ctx.lineWidth=1;
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.restore();
+  }
+
   railNames.forEach((name,index)=>{
     const y=railY(index);
     ctx.beginPath(); ctx.moveTo(w*.11,y); ctx.lineTo(w*.89,y);
     ctx.strokeStyle='rgba(194,255,170,.28)'; ctx.lineWidth=2; ctx.stroke();
     ctx.font='9px monospace'; ctx.fillStyle='rgba(194,255,170,.65)';
     ctx.fillText(name,w*.045,y+3);
+    if (routeTarget && index===routeRail) {
+      ctx.fillStyle='rgba(165,255,90,.95)';
+      ctx.fillText('ROUTE',w*.79,y-8);
+    }
 
     railNodes(index).forEach((item)=>{
       if (railDrag && railDrag.index===item.i) return;
@@ -345,6 +372,14 @@ function drawRailNode(index,x,y) {
   ctx.strokeStyle=forbidden?'#ff7777':'rgba(235,255,220,.9)'; ctx.lineWidth=1.5; ctx.stroke();
   ctx.fillStyle='#07110e'; ctx.font='bold 10px monospace'; ctx.textAlign='center';
   ctx.fillText(chargeNames[node.charge],x,y+4); ctx.textAlign='start';
+  if (railDrag && railDrag.index===index) {
+    const railLabel=railHovered>=0 ? railNames[railHovered] : 'off rail';
+    ctx.font='8px monospace';
+    ctx.textAlign='center';
+    ctx.fillStyle=forbidden?'#ff7777':'#dffff0';
+    ctx.fillText(`CHARGE ${chargeNames[node.charge]} · ${railLabel} · ${forbidden?'BLOCKED':'READY'}`,x, y-20);
+    ctx.textAlign='start';
+  }
 }
 
 function drawSilhouette(target, alpha, crispness) {

@@ -8,6 +8,7 @@ const objective = document.getElementById('objective');
 const statusText = document.getElementById('status');
 const lightValue = document.getElementById('lightValue');
 const railValue = document.getElementById('railValue');
+const gazeValue = document.getElementById('gazeValue');
 
 let w = 0, h = 0, dpr = 1;
 let pointer = { x: 0, y: 0 };
@@ -44,6 +45,20 @@ let railDrag = null;
 let railPointer = { x: 0, y: 0 };
 const railNames = ['A','B','C','D'];
 const chargeNames = ['α','β','γ'];
+let gazeThreat = 0;
+let predatorOverwhelmed = false;
+const predators = [
+  { x:.16, y:.19, phase:0, safeFocus:18 },
+  { x:.84, y:.48, phase:3.2, safeFocus:82 },
+  { x:.61, y:.18, phase:6.4, safeFocus:52 }
+];
+
+function predatorState(predator,time) {
+  const cycle=(time/1000+predator.phase)%10;
+  if (cycle >= 7.2) return 'active';
+  if (cycle >= 5.4) return 'tracking';
+  return 'hidden';
+}
 
 function resize() {
   const rect = canvas.getBoundingClientRect();
@@ -112,6 +127,34 @@ function drawVines(time) {
     ctx.stroke();
   }
   ctx.restore();
+}
+
+function drawPredatorEyes(time) {
+  predators.forEach((predator,index)=>{
+    const state=predatorState(predator,time);
+    const alpha=state==='hidden'?.08:state==='tracking'?.42:.92;
+    if (state==='hidden' && index%2===0) return;
+    const x=predator.x*w, y=predator.y*h;
+    const pupilDx=(aperture.x-x)/Math.max(90,Math.hypot(aperture.x-x,aperture.y-y))*5;
+    const pupilDy=(aperture.y-y)/Math.max(90,Math.hypot(aperture.x-x,aperture.y-y))*5;
+    ctx.save();
+    ctx.translate(x,y);
+    ctx.rotate((index-.5)*.12);
+    ctx.fillStyle=`rgba(32,52,35,${alpha*.48})`;
+    ctx.beginPath(); ctx.ellipse(-12,0,21,7,0,0,Math.PI*2); ctx.ellipse(12,0,21,7,0,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle=`rgba(228,255,184,${alpha})`;
+    [-12,12].forEach((eyeX)=>{
+      ctx.beginPath(); ctx.ellipse(eyeX,0,state==='active'?8:6,state==='active'?5:4,0,0,Math.PI*2); ctx.fill();
+      ctx.fillStyle=`rgba(82,18,18,${alpha})`;
+      ctx.beginPath(); ctx.arc(eyeX+pupilDx,0+pupilDy,state==='active'?3.2:2.2,0,Math.PI*2); ctx.fill();
+      ctx.fillStyle=`rgba(228,255,184,${alpha})`;
+    });
+    if(state==='active'){
+      ctx.strokeStyle='rgba(255,90,70,.75)'; ctx.lineWidth=1;
+      ctx.beginPath(); ctx.arc(0,0,34,0,Math.PI*2); ctx.stroke();
+    }
+    ctx.restore();
+  });
 }
 
 function railY(index) {
@@ -301,8 +344,9 @@ function drawAperture() {
   ctx.beginPath(); ctx.arc(aperture.x,aperture.y,3,0,Math.PI*2); ctx.fillStyle='#dcffc9'; ctx.fill();
 }
 
-function update() {
-  const speed=3.2;
+function update(time) {
+  const activePredators=predators.filter(predator=>predatorState(predator,time)==='active');
+  const speed=activePredators.length?5.4:3.2;
   if(keys.ArrowLeft||keys.a) aperture.x-=speed;
   if(keys.ArrowRight||keys.d) aperture.x+=speed;
   if(keys.ArrowUp||keys.w) aperture.y-=speed;
@@ -310,6 +354,29 @@ function update() {
   aperture.x=Math.max(30,Math.min(w-30,aperture.x));
   aperture.y=Math.max(30,Math.min(h-30,aperture.y));
   reticle.style.left=`${aperture.x}px`; reticle.style.top=`${aperture.y}px`;
+
+  if (activePredators.length) {
+    let exposure=0;
+    activePredators.forEach(predator=>{
+      const distance=Math.hypot(aperture.x-predator.x*w,aperture.y-predator.y*h);
+      const gaze=distance<190 ? 1-distance/190 : 0;
+      const focusSafe=Math.abs(focus-predator.safeFocus)<18;
+      exposure+=gaze*(focusSafe?.35:1);
+    });
+    gazeThreat=Math.min(100,gazeThreat+exposure*1.15);
+  } else {
+    gazeThreat=Math.max(0,gazeThreat-.38);
+  }
+  if (gazeThreat>=100) predatorOverwhelmed=true;
+  gazeValue.textContent=`${Math.round(gazeThreat)}%`;
+  gazeValue.style.color=gazeThreat>65?'#ff7777':gazeThreat>35?'#ffd66e':'#a5ff5a';
+  if (predatorOverwhelmed) {
+    statusText.textContent='GAZE OVERWHELM — RESETTING FIELD';
+    gazeThreat=Math.max(0,gazeThreat-1.4);
+    if (gazeThreat<=0) predatorOverwhelmed=false;
+  } else if (activePredators.length) {
+    statusText.textContent='ACTIVE PREDATOR GAZE — MOVE / SHIFT FOCUS';
+  }
   const elapsed=(performance.now()-startedAt)/1000;
   const remaining=Math.max(0,maxLightTime-elapsed);
   lightValue.textContent=`${remaining.toFixed(1)}s`;
@@ -356,18 +423,21 @@ function update() {
   const railConflicts=forbiddenRailContacts();
   railValue.textContent=railConflicts ? `${railConflicts} CONFLICT${railConflicts===1?'':'S'}` : 'CLEAR';
   railValue.style.color=railConflicts?'#ff7777':'#a5ff5a';
-  if (railConflicts) {
-    objective.textContent='Separate matching charges on rails';
-  } else {
-    objective.textContent='Rail network stabilized';
-    statusText.textContent='RAIL NETWORK STABLE';
+  if (!activePredators.length && !predatorOverwhelmed) {
+    if (railConflicts) {
+      objective.textContent='Separate matching charges on rails';
+    } else {
+      objective.textContent='Rail network stabilized';
+      statusText.textContent='RAIL NETWORK STABLE';
+    }
   }
 }
 
 function loop(time) {
-  update();
+  update(time);
   drawBackground(time);
   drawVines(time);
+  drawPredatorEyes(time);
   drawCaptureTargets(time);
   drawHiddenForm();
   drawNodes(time);

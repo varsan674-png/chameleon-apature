@@ -9,6 +9,8 @@ const formName = document.getElementById('formName');
 const objective = document.getElementById('objective');
 const statusText = document.getElementById('status');
 const lightValue = document.getElementById('lightValue');
+const lightBar = document.querySelector('#lightBar i');
+const lightReadout = document.querySelector('.light-readout');
 const railValue = document.getElementById('railValue');
 const gazeValue = document.getElementById('gazeValue');
 const stageValue = document.getElementById('stageValue');
@@ -38,6 +40,7 @@ let captureIndex = 0;
 let timedOut = false;
 let collisionCooldown = 0;
 let terminalTriggered = false;
+let currentLightRatio = 1;
 
 const attemptKey = 'chroma-aperture-attempt';
 const outcomeKey = 'chroma-aperture-last-outcome';
@@ -461,10 +464,24 @@ function drawSilhouette(target, alpha, crispness) {
 }
 
 function drawCaptureTargets(time) {
-  const light = timedOut ? 0 : Math.max(.12, 1 - (time - startedAt) / (maxLightTime * 1000));
+  const pulse = .06*Math.sin(time*.002);
+  const light = timedOut ? 0 : Math.max(.12, currentLightRatio + pulse);
   silhouetteTargets.forEach((target,index) => {
     if (target.captured) return;
     const current = index === captureIndex;
+    const brightMoment=Math.sin(time*.0017+index*1.9)>.68;
+    if (current && brightMoment) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(target.x*w,target.y*h,78+14*Math.sin(time*.004),0,Math.PI*2);
+      ctx.strokeStyle=`rgba(255,235,150,${.12+currentLightRatio*.18})`;
+      ctx.lineWidth=2;
+      ctx.setLineDash([4,10]);
+      ctx.lineDashOffset=-time*.02;
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.restore();
+    }
     const dx = aperture.x - target.x * w;
     const dy = aperture.y - target.y * h;
     const frameDistance = Math.hypot(dx,dy);
@@ -600,7 +617,11 @@ function update(time) {
   }
   const elapsed=(performance.now()-startedAt)/1000;
   const remaining=Math.max(0,maxLightTime-elapsed);
+  currentLightRatio=timedOut?0:Math.max(0,remaining/maxLightTime);
   lightValue.textContent=`${remaining.toFixed(1)}s`;
+  lightBar.style.width=`${Math.round(currentLightRatio*100)}%`;
+  lightBar.style.background=currentLightRatio>.5?'#a5ff5a':currentLightRatio>.25?'#ffd66e':'#ff7777';
+  lightReadout.classList.toggle('urgent',remaining>0&&remaining<=15);
 
   if (remaining <= 0 && captureIndex < silhouetteTargets.length) {
     timedOut=true;

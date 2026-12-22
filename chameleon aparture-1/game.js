@@ -38,6 +38,7 @@ const maxLightTime = hardMode ? 65 : 90;
 let startedAt = performance.now();
 let captureHold = 0;
 let captureIndex = 0;
+let aimSteadyFrames = 0;
 let timedOut = false;
 let collisionCooldown = 0;
 let terminalTriggered = false;
@@ -572,6 +573,29 @@ function drawNodes(time) {
 
 function drawAperture() {
   const radius=52;
+  const target=silhouetteTargets[captureIndex];
+  if (target && !target.captured) {
+    const targetX=target.x*w, targetY=target.y*h;
+    ctx.save();
+    ctx.beginPath();
+    ctx.setLineDash([4,8]);
+    ctx.moveTo(aperture.x,aperture.y);
+    ctx.lineTo(targetX,targetY);
+    ctx.strokeStyle='rgba(165,255,90,.18)';
+    ctx.lineWidth=1;
+    ctx.stroke();
+    ctx.setLineDash([]);
+    const frameSize=32;
+    ctx.beginPath();
+    ctx.moveTo(targetX-frameSize,targetY-frameSize+10); ctx.lineTo(targetX-frameSize,targetY-frameSize); ctx.lineTo(targetX-frameSize+10,targetY-frameSize);
+    ctx.moveTo(targetX+frameSize,targetY-frameSize+10); ctx.lineTo(targetX+frameSize,targetY-frameSize); ctx.lineTo(targetX+frameSize-10,targetY-frameSize);
+    ctx.moveTo(targetX-frameSize,targetY+frameSize-10); ctx.lineTo(targetX-frameSize,targetY+frameSize); ctx.lineTo(targetX-frameSize+10,targetY+frameSize);
+    ctx.moveTo(targetX+frameSize,targetY+frameSize-10); ctx.lineTo(targetX+frameSize,targetY+frameSize); ctx.lineTo(targetX+frameSize-10,targetY+frameSize);
+    ctx.strokeStyle='rgba(165,255,90,.38)';
+    ctx.lineWidth=1;
+    ctx.stroke();
+    ctx.restore();
+  }
   ctx.save();
   ctx.beginPath(); ctx.arc(aperture.x,aperture.y,radius,0,Math.PI*2);
   ctx.clip();
@@ -661,6 +685,8 @@ function update(time) {
       const frameDistance=Math.hypot(dx,dy);
       const focusDistance=Math.abs(focus-target.focus);
       const inFrame=frameDistance<(hardMode?58:78);
+      const centeredDistance=hardMode?24:28;
+      const centered=frameDistance<centeredDistance;
       const focusTolerance=hardMode?14:18;
       const inFocus=focusDistance<focusTolerance;
       const crispness=Math.max(0, 1-frameDistance/(hardMode?58:78)) * Math.max(0, 1-focusDistance/focusTolerance);
@@ -668,17 +694,23 @@ function update(time) {
       revealGuide.textContent=separated
         ? `SHAPE SEPARATING · ${Math.round(crispness*100)}% READABILITY`
         : 'SEARCH: shift aperture until foliage separates';
-      revealGuide.classList.toggle('locked',crispness>.75);
+      revealGuide.classList.toggle('locked',centered && crispness>.75);
       focusValue.textContent=focus;
       focusMeter.style.width=`${Math.round(crispness*100)}%`;
       focusMeter.style.background=crispness>.75?'#a5ff5a':crispness>.35?'#ffd66e':'#ff7777';
-      if (inFrame && inFocus) {
+      if (centered && inFocus && crispness>.65) {
+        aimSteadyFrames++;
+      } else {
+        aimSteadyFrames=0;
+      }
+      if (centered && inFocus && aimSteadyFrames>=10) {
         captureHold += 1/60;
         if (performance.now() >= feedbackUntil) statusText.textContent=`SHARP ${Math.round(crispness*100)}% — HOLD ${Math.min(100,Math.round(captureHold/captureDuration*100))}%`;
         if (captureHold >= captureDuration) {
           target.captured=true;
           captureIndex++;
           captureHold=0;
+          aimSteadyFrames=0;
           if (captureIndex < silhouetteTargets.length) {
             if (performance.now() >= feedbackUntil) statusText.textContent=`CAPTURED ${target.name}`;
             objective.textContent=`Frame ${silhouetteTargets[captureIndex].name}`;
@@ -688,9 +720,15 @@ function update(time) {
         captureHold=Math.max(0,captureHold-.018);
         if (performance.now() >= feedbackUntil) {
           const direction=focus < target.focus ? 'raise' : 'lower';
-          statusText.textContent=inFrame
-            ? `FOCUS ${Math.round(focusDistance)} OFF — ${direction} pigment`
-            : 'POSITION APERTURE ON SILHOUETTE';
+          if (!centered) {
+            const horizontal=dx<0?'RIGHT':'LEFT';
+            const vertical=dy<0?'DOWN':'UP';
+            statusText.textContent=`CENTER TARGET — MOVE ${Math.abs(dx)>Math.abs(dy)?horizontal:vertical}`;
+          } else {
+            statusText.textContent=inFocus
+              ? `HOLD STEADY · EDGE STABILITY ${Math.max(0,Math.min(100,Math.round(aimSteadyFrames/10*100)))}%`
+              : `FOCUS ${Math.round(focusDistance)} OFF — ${direction} pigment`;
+          }
         }
       }
     }

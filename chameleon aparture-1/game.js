@@ -224,6 +224,37 @@ function drawVines(time) {
   ctx.restore();
 }
 
+function drawPigmentPatterns(time) {
+  ctx.save();
+  ctx.globalCompositeOperation = 'screen';
+  silhouetteTargets.forEach((target,index) => {
+    if (target.captured) return;
+    const x = target.x * w;
+    const y = target.y * h;
+    const focusMatch = 1 - Math.min(1, Math.abs(focus - target.focus) / 38);
+    const frameMatch = 1 - Math.min(1, Math.hypot(aperture.x-x, aperture.y-y) / 150);
+    const cueStrength = .12 + focusMatch * .22 + frameMatch * .12;
+    const baseHue = hueFor(target.focus, index * 31);
+
+    ctx.save();
+    ctx.translate(x,y);
+    ctx.rotate((index-.8)*.18);
+    for (let band=0; band<3; band++) {
+      const radius = 34 + band*18;
+      ctx.beginPath();
+      ctx.arc(0,0,radius, -.95+band*.18, 1.35+band*.22);
+      ctx.strokeStyle = hsla((baseHue + band*42 + Math.sin(time*.0012+index)*18)%360, 78, band%2 ? 18 : 68, cueStrength*(band%2 ? .65 : 1));
+      ctx.lineWidth = band%2 ? 7 : 3;
+      ctx.setLineDash([18,12]);
+      ctx.lineDashOffset = time*.012*(index%2 ? -1 : 1);
+      ctx.stroke();
+    }
+    ctx.setLineDash([]);
+    ctx.restore();
+  });
+  ctx.restore();
+}
+
 function drawPredatorEyes(time) {
   if (starterMode) return;
   predators.forEach((predator,index)=>{
@@ -552,6 +583,7 @@ function loop(time) {
   update(time);
   drawBackground(time);
   drawVines(time);
+  drawPigmentPatterns(time);
   drawPredatorEyes(time);
   drawCaptureTargets(time);
   drawHiddenForm();

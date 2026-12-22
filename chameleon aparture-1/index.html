@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Chroma Aperture</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="shell">
+    <header class="topbar">
+      <div>
+        <p class="eyebrow">PIGMENT-SHIFT EXPEDITION</p>
+        <h1>CHROMA <span>APERTURE</span></h1>
+      </div>
+      <div class="readout">
+        <div><small>FORM</small><strong id="formName">HIDDEN</strong></div>
+        <div><small>SYNC</small><strong id="syncValue">00%</strong></div>
+      </div>
+    </header>
+
+    <section class="game">
+      <canvas id="world" aria-label="Pigment-shift aperture game"></canvas>
+      <div class="scanlines"></div>
+      <div class="reticle" id="reticle"><i></i><i></i></div>
+      <aside class="focus-panel">
+        <label for="focus">PIGMENT FOCUS</label>
+        <input id="focus" type="range" min="0" max="100" value="50">
+        <div class="ticks"><span>Violet</span><span>Green</span><span>Amber</span></div>
+      </aside>
+      <div class="objective">
+        <span id="objectiveIcon">◈</span>
+        <div><small>FIELD OBJECTIVE</small><strong id="objective">Reveal the hidden canopy form</strong></div>
+      </div>
+      <div class="hint" id="hint">Move: WASD / arrows · Shift pigment: Q/E · Wheel to focus</div>
+    </section>
+
+    <footer>
+      <p><span class="dot"></span> APERTURE LINK ACTIVE</p>
+      <p id="status">SEARCHING CHROMATIC FIELD</p>
+    </footer>
+  </main>
+  <script src="game.js"></script>
+</body>
+</html>

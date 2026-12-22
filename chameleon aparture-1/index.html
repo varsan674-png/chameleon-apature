@@ -41,8 +41,9 @@
         <button id="tutorialNext" type="button">Check step</button>
       </aside>
       <aside class="focus-panel">
-        <label for="focus">PIGMENT FOCUS</label>
-        <input id="focus" type="range" min="0" max="100" value="50">
+        <label for="focus">PIGMENT FOCUS <strong id="focusValue">50</strong></label>
+        <input id="focus" type="range" min="0" max="100" step="1" value="50">
+        <div class="focus-meter"><span id="focusMeter"></span></div>
         <div class="ticks"><span>Violet</span><span>Green</span><span>Amber</span></div>
       </aside>
       <div class="objective">

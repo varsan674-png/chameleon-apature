@@ -1,6 +1,8 @@
 const canvas = document.getElementById('world');
 const ctx = canvas.getContext('2d');
 const focusInput = document.getElementById('focus');
+const focusValue = document.getElementById('focusValue');
+const focusMeter = document.getElementById('focusMeter');
 const reticle = document.getElementById('reticle');
 const syncValue = document.getElementById('syncValue');
 const formName = document.getElementById('formName');
@@ -472,6 +474,7 @@ function drawAperture() {
 }
 
 function update(time) {
+  focusValue.textContent=focus;
   const activePredators=predators.filter(predator=>predatorState(predator,time)==='active');
   const speed=activePredators.length?(hardMode?6.8:5.4):3.2;
   const moving=keys.ArrowLeft||keys.ArrowRight||keys.ArrowUp||keys.ArrowDown||keys.a||keys.d||keys.w||keys.s;
@@ -536,11 +539,18 @@ function update(time) {
     const target=silhouetteTargets[captureIndex];
     if (target && !target.captured) {
       const dx=aperture.x-target.x*w, dy=aperture.y-target.y*h;
-      const inFrame=Math.hypot(dx,dy)<(hardMode?58:78);
-      const inFocus=Math.abs(focus-target.focus)<(hardMode?14:18);
+      const frameDistance=Math.hypot(dx,dy);
+      const focusDistance=Math.abs(focus-target.focus);
+      const inFrame=frameDistance<(hardMode?58:78);
+      const focusTolerance=hardMode?14:18;
+      const inFocus=focusDistance<focusTolerance;
+      const crispness=Math.max(0, 1-frameDistance/(hardMode?58:78)) * Math.max(0, 1-focusDistance/focusTolerance);
+      focusValue.textContent=focus;
+      focusMeter.style.width=`${Math.round(crispness*100)}%`;
+      focusMeter.style.background=crispness>.75?'#a5ff5a':crispness>.35?'#ffd66e':'#ff7777';
       if (inFrame && inFocus) {
         captureHold += 1/60;
-        if (performance.now() >= feedbackUntil) statusText.textContent=`HOLDING SHARP FRAME ${Math.min(100,Math.round(captureHold/captureDuration*100))}%`;
+        if (performance.now() >= feedbackUntil) statusText.textContent=`SHARP ${Math.round(crispness*100)}% — HOLD ${Math.min(100,Math.round(captureHold/captureDuration*100))}%`;
         if (captureHold >= captureDuration) {
           target.captured=true;
           captureIndex++;
@@ -552,7 +562,12 @@ function update(time) {
         }
       } else {
         captureHold=Math.max(0,captureHold-.018);
-        if (performance.now() >= feedbackUntil) statusText.textContent='SEARCHING SHARP SILHOUETTE';
+        if (performance.now() >= feedbackUntil) {
+          const direction=focus < target.focus ? 'raise' : 'lower';
+          statusText.textContent=inFrame
+            ? `FOCUS ${Math.round(focusDistance)} OFF — ${direction} pigment`
+            : 'POSITION APERTURE ON SILHOUETTE';
+        }
       }
     }
   }
@@ -641,18 +656,19 @@ window.addEventListener('keydown',e=>{
   const k=e.key.toLowerCase();
   keys[k]=true;
   keys[e.key]=true;
-  if(k==='q') { focus=Math.max(0,focus-3); focusInput.value=focus; tutorialPigment=true; }
-  if(k==='e') { focus=Math.min(100,focus+3); focusInput.value=focus; tutorialPigment=true; }
+  if(k==='q') { focus=Math.max(0,focus-1); focusInput.value=focus; focusValue.textContent=focus; tutorialPigment=true; }
+  if(k==='e') { focus=Math.min(100,focus+1); focusInput.value=focus; focusValue.textContent=focus; tutorialPigment=true; }
 });
 window.addEventListener('keyup',e=>{
   keys[e.key.toLowerCase()]=false;
   keys[e.key]=false;
 });
-focusInput.addEventListener('input',()=>{ focus=+focusInput.value; tutorialFocused=true; });
+focusInput.addEventListener('input',()=>{ focus=+focusInput.value; focusValue.textContent=focus; tutorialFocused=true; });
 canvas.addEventListener('wheel',e=>{
   e.preventDefault();
-  focus=Math.max(0,Math.min(100,focus-Math.sign(e.deltaY)*3));
+  focus=Math.max(0,Math.min(100,focus-Math.sign(e.deltaY)));
   focusInput.value=focus;
+  focusValue.textContent=focus;
   tutorialPigment=true;
 },{passive:false});
 

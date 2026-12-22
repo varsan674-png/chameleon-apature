@@ -17,6 +17,7 @@ const stageValue = document.getElementById('stageValue');
 const attemptValue = document.getElementById('attemptValue');
 const railRoute = document.getElementById('railRoute');
 const railSafety = document.getElementById('railSafety');
+const revealGuide = document.getElementById('revealGuide');
 const tutorialCard = document.getElementById('tutorialCard');
 const tutorialStep = document.getElementById('tutorialStep');
 const tutorialTitle = document.getElementById('tutorialTitle');
@@ -463,6 +464,29 @@ function drawSilhouette(target, alpha, crispness) {
   ctx.restore();
 }
 
+function drawConcealedOutline(target, time) {
+  const x=target.x*w, y=target.y*h;
+  const dx=aperture.x-x, dy=aperture.y-y;
+  const frameDistance=Math.hypot(dx,dy);
+  const focusDistance=Math.abs(focus-target.focus);
+  const separation=Math.max(0,1-frameDistance/150)*Math.max(0,1-focusDistance/38);
+  if (separation<=.12) return;
+
+  ctx.save();
+  ctx.translate(x,y);
+  ctx.strokeStyle=`rgba(232,255,196,${.12+separation*.52})`;
+  ctx.fillStyle=`rgba(3,8,7,${.05+separation*.2})`;
+  ctx.lineWidth=1+separation*1.8;
+  ctx.setLineDash([3,5]);
+  ctx.lineDashOffset=-time*.018;
+  ctx.beginPath();
+  ctx.ellipse(0,2,58+Math.sin(time*.002)*3,45, -.12+separation*.08,0,Math.PI*2);
+  ctx.fill();
+  ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.restore();
+}
+
 function drawCaptureTargets(time) {
   const pulse = .06*Math.sin(time*.002);
   const light = timedOut ? 0 : Math.max(.12, currentLightRatio + pulse);
@@ -487,6 +511,7 @@ function drawCaptureTargets(time) {
     const frameDistance = Math.hypot(dx,dy);
     const focusDistance = Math.abs(focus - target.focus);
     const crispness = current ? Math.max(0,1 - frameDistance/120) * Math.max(0,1 - focusDistance/32) : .18;
+    if (current) drawConcealedOutline(target,time);
     drawSilhouette(target, (.10 + light * (current ? .58 : .18)) * (1 + Math.sin(time*.003+index)*.04), crispness);
   });
 }
@@ -639,6 +664,11 @@ function update(time) {
       const focusTolerance=hardMode?14:18;
       const inFocus=focusDistance<focusTolerance;
       const crispness=Math.max(0, 1-frameDistance/(hardMode?58:78)) * Math.max(0, 1-focusDistance/focusTolerance);
+      const separated=crispness>.32;
+      revealGuide.textContent=separated
+        ? `SHAPE SEPARATING · ${Math.round(crispness*100)}% READABILITY`
+        : 'SEARCH: shift aperture until foliage separates';
+      revealGuide.classList.toggle('locked',crispness>.75);
       focusValue.textContent=focus;
       focusMeter.style.width=`${Math.round(crispness*100)}%`;
       focusMeter.style.background=crispness>.75?'#a5ff5a':crispness>.35?'#ffd66e':'#ff7777';

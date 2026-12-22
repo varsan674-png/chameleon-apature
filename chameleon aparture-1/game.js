@@ -22,37 +22,48 @@ let focus = 50;
 let keys = {};
 let settled = 0;
 let solved = false;
-const captureDuration = 1.35;
-const maxLightTime = 90;
+const captureDuration = hardMode ? 1.1 : 1.35;
+const maxLightTime = hardMode ? 65 : 90;
 let startedAt = performance.now();
 let captureHold = 0;
 let captureIndex = 0;
 let timedOut = false;
-const silhouetteTargets = [
+const hardMode = new URLSearchParams(location.search).get('level') === 'hard';
+let starterMode = !hardMode;
+const silhouetteTargets = hardMode ? [
+  { x:.22,y:.33,focus:18,name:'JUNGLE CAT',kind:'cat' },
+  { x:.78,y:.29,focus:42,name:'GLASSWING',kind:'moth' },
+  { x:.50,y:.58,focus:68,name:'CANOPY WRAITH',kind:'bird' },
+  { x:.69,y:.67,focus:88,name:'SHADOW FOX',kind:'cat' }
+] : [
   { x: .27, y: .38, focus: 24, name: 'JUNGLE CAT', kind: 'cat' },
   { x: .73, y: .34, focus: 58, name: 'GLASSWING', kind: 'moth' },
   { x: .53, y: .70, focus: 84, name: 'CANOPY WRAITH', kind: 'bird' }
 ];
 silhouetteTargets.forEach(target => { target.captured = false; });
 
-const canopy = [
+const canopy = hardMode ? [
+  [.18,.22],[.32,.18],[.47,.20],[.62,.17],[.77,.23],[.88,.32],
+  [.14,.38],[.29,.36],[.44,.38],[.58,.34],[.72,.40],[.86,.46],
+  [.22,.52],[.38,.55],[.54,.50],[.68,.56],[.81,.60],[.50,.68]
+] : [
   [.50,.22],[.43,.29],[.57,.29],[.38,.38],[.62,.38],[.31,.47],[.69,.47],
   [.42,.49],[.58,.49],[.50,.58],[.36,.64],[.64,.64]
 ];
 
+const railNames = hardMode ? ['A','B','C','D','E','F'] : ['A','B','C','D'];
+const chargeNames = ['α','β','γ'];
+const hardRails = [0,1,2,3,4,5,0,1,2,3,4,5,0,1,2,3,4,5];
 const nodes = canopy.map((p,i) => ({
   targetX: p[0], targetY: p[1],
   x: .12 + ((i * 0.173) % .76), y: .16 + ((i * 0.227) % .68),
   vx: 0, vy: 0, targetPhase: (i % 3) / 3, active: false, latched: false,
-  charge: i % 3, rail: [0,0,0,0,1,1,2,2,2,3,3,3][i]
+  charge: i % 3, rail: hardMode ? hardRails[i] : [0,0,0,0,1,1,2,2,2,3,3,3][i]
 }));
 let railDrag = null;
 let railPointer = { x: 0, y: 0 };
-const railNames = ['A','B','C','D'];
-const chargeNames = ['α','β','γ'];
 let gazeThreat = 0;
 let predatorOverwhelmed = false;
-const starterMode = true;
 let tutorialIndex = 0;
 let tutorialMoved = false;
 let tutorialFocused = false;
@@ -90,7 +101,13 @@ function advanceTutorial() {
 }
 tutorialNext.addEventListener('click',advanceTutorial);
 renderTutorial();
-const predators = [
+const predators = hardMode ? [
+  { x:.12,y:.28,phase:0,safeFocus:12 },
+  { x:.88,y:.22,phase:1.7,safeFocus:88 },
+  { x:.50,y:.16,phase:3.4,safeFocus:50 },
+  { x:.14,y:.58,phase:5.1,safeFocus:28 },
+  { x:.86,y:.54,phase:6.8,safeFocus:72 }
+] : [
   { x:.16, y:.19, phase:0, safeFocus:18 },
   { x:.84, y:.48, phase:3.2, safeFocus:82 },
   { x:.61, y:.18, phase:6.4, safeFocus:52 }
@@ -203,7 +220,7 @@ function drawPredatorEyes(time) {
 }
 
 function railY(index) {
-  return h * (.69 + index * .065);
+  return h * (hardMode ? .62 + index * .052 : .69 + index * .065);
 }
 
 function railNodes(index) {
@@ -391,7 +408,7 @@ function drawAperture() {
 
 function update(time) {
   const activePredators=predators.filter(predator=>predatorState(predator,time)==='active');
-  const speed=activePredators.length?5.4:3.2;
+  const speed=activePredators.length?(hardMode?6.8:5.4):3.2;
   const moving=keys.ArrowLeft||keys.ArrowRight||keys.ArrowUp||keys.ArrowDown||keys.a||keys.d||keys.w||keys.s;
   if(moving) tutorialMoved=true;
   if(keys.ArrowLeft||keys.a) aperture.x-=speed;
@@ -437,8 +454,8 @@ function update(time) {
     const target=silhouetteTargets[captureIndex];
     if (target && !target.captured) {
       const dx=aperture.x-target.x*w, dy=aperture.y-target.y*h;
-      const inFrame=Math.hypot(dx,dy)<78;
-      const inFocus=Math.abs(focus-target.focus)<18;
+      const inFrame=Math.hypot(dx,dy)<(hardMode?58:78);
+      const inFocus=Math.abs(focus-target.focus)<(hardMode?14:18);
       if (inFrame && inFocus) {
         captureHold += 1/60;
         statusText.textContent=`HOLDING SHARP FRAME ${Math.min(100,Math.round(captureHold/captureDuration*100))}%`;
@@ -460,9 +477,9 @@ function update(time) {
 
   const captured=silhouetteTargets.filter(target=>target.captured).length;
   syncValue.textContent=`${String(Math.round(captured/silhouetteTargets.length*100)).padStart(2,'0')}%`;
-  formName.textContent=captured ? `${captured}/3 CAPTURED` : 'HIDDEN';
+  formName.textContent=captured ? `${captured}/${silhouetteTargets.length} CAPTURED` : 'HIDDEN';
   if (captured===silhouetteTargets.length) {
-    formName.textContent='3/3 SECURED';
+    formName.textContent=`${silhouetteTargets.length}/${silhouetteTargets.length} SECURED`;
     objective.textContent='All silhouettes captured';
     statusText.textContent='CAPTURE SEQUENCE COMPLETE';
   }
@@ -557,5 +574,13 @@ canvas.addEventListener('wheel',e=>{
 },{passive:false});
 
 window.addEventListener('resize',resize);
+document.querySelectorAll('[data-level]').forEach(button=>{
+  button.classList.toggle('active',button.dataset.level==='hard'===hardMode);
+  button.addEventListener('click',()=>{
+    const base=location.href.split('?')[0];
+    location.href=`${base}${button.dataset.level==='hard'?'?level=hard':''}`;
+  });
+});
+if (hardMode && tutorialCard) tutorialCard.style.display='none';
 resize();
 requestAnimationFrame(loop);

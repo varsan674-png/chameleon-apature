@@ -9,6 +9,11 @@ const statusText = document.getElementById('status');
 const lightValue = document.getElementById('lightValue');
 const railValue = document.getElementById('railValue');
 const gazeValue = document.getElementById('gazeValue');
+const tutorialCard = document.getElementById('tutorialCard');
+const tutorialStep = document.getElementById('tutorialStep');
+const tutorialTitle = document.getElementById('tutorialTitle');
+const tutorialText = document.getElementById('tutorialText');
+const tutorialNext = document.getElementById('tutorialNext');
 
 let w = 0, h = 0, dpr = 1;
 let pointer = { x: 0, y: 0 };
@@ -47,6 +52,44 @@ const railNames = ['A','B','C','D'];
 const chargeNames = ['α','β','γ'];
 let gazeThreat = 0;
 let predatorOverwhelmed = false;
+const starterMode = true;
+let tutorialIndex = 0;
+let tutorialMoved = false;
+let tutorialFocused = false;
+let tutorialPigment = false;
+let tutorialNodeMoved = false;
+const tutorialStages = [
+  { title:'Guide the iris', text:'Move the aperture with the mouse, drag, or arrow keys.', check:()=>tutorialMoved },
+  { title:'Shape the focus', text:'Move the pigment focus slider away from 50.', check:()=>tutorialFocused },
+  { title:'Shift pigment', text:'Use Q/E or the mouse wheel to shift pigment.', check:()=>tutorialPigment },
+  { title:'Guide an aperture node', text:'Drag one charged node onto another rail.', check:()=>tutorialNodeMoved },
+  { title:'Capture a silhouette', text:'Frame the Jungle Cat and hold until capture completes.', check:()=>silhouetteTargets[0].captured }
+];
+function renderTutorial() {
+  const stage=tutorialStages[tutorialIndex];
+  tutorialStep.textContent=tutorialIndex+1;
+  tutorialTitle.textContent=stage.title;
+  tutorialText.textContent=stage.text;
+  tutorialNext.textContent=tutorialIndex===tutorialStages.length-1?'Finish capture':'Check step';
+}
+function advanceTutorial() {
+  if (!tutorialStages[tutorialIndex].check()) {
+    tutorialText.textContent='Not yet — '+tutorialStages[tutorialIndex].text;
+    return;
+  }
+  tutorialIndex++;
+  if (tutorialIndex>=tutorialStages.length) {
+    tutorialCard.classList.add('complete');
+    tutorialTitle.textContent='Starter complete';
+    tutorialText.textContent='Calm practice complete. Continue exploring the guided field.';
+    tutorialNext.textContent='Close';
+    tutorialNext.onclick=()=>{ tutorialCard.style.display='none'; };
+    return;
+  }
+  renderTutorial();
+}
+tutorialNext.addEventListener('click',advanceTutorial);
+renderTutorial();
 const predators = [
   { x:.16, y:.19, phase:0, safeFocus:18 },
   { x:.84, y:.48, phase:3.2, safeFocus:82 },
@@ -54,6 +97,7 @@ const predators = [
 ];
 
 function predatorState(predator,time) {
+  if (starterMode) return 'hidden';
   const cycle=(time/1000+predator.phase)%10;
   if (cycle >= 7.2) return 'active';
   if (cycle >= 5.4) return 'tracking';
@@ -130,6 +174,7 @@ function drawVines(time) {
 }
 
 function drawPredatorEyes(time) {
+  if (starterMode) return;
   predators.forEach((predator,index)=>{
     const state=predatorState(predator,time);
     const alpha=state==='hidden'?.08:state==='tracking'?.42:.92;
@@ -347,6 +392,8 @@ function drawAperture() {
 function update(time) {
   const activePredators=predators.filter(predator=>predatorState(predator,time)==='active');
   const speed=activePredators.length?5.4:3.2;
+  const moving=keys.ArrowLeft||keys.ArrowRight||keys.ArrowUp||keys.ArrowDown||keys.a||keys.d||keys.w||keys.s;
+  if(moving) tutorialMoved=true;
   if(keys.ArrowLeft||keys.a) aperture.x-=speed;
   if(keys.ArrowRight||keys.d) aperture.x+=speed;
   if(keys.ArrowUp||keys.w) aperture.y-=speed;
@@ -454,7 +501,7 @@ canvas.addEventListener('pointermove', e=>{
     railPointer.y=pointer.y;
     return;
   }
-  if(e.buttons) { aperture.x=pointer.x; aperture.y=pointer.y; }
+  if(e.buttons) { aperture.x=pointer.x; aperture.y=pointer.y; tutorialMoved=true; }
 });
 canvas.addEventListener('pointerdown', e=>{
   const rect=canvas.getBoundingClientRect();
@@ -470,6 +517,7 @@ canvas.addEventListener('pointerdown', e=>{
   } else {
     aperture.x=pointer.x;
     aperture.y=pointer.y;
+    tutorialMoved=true;
   }
   canvas.setPointerCapture(e.pointerId);
 });
@@ -483,6 +531,7 @@ canvas.addEventListener('pointerup', ()=>{
   if (forbidden) {
     statusText.textContent='MOVE BLOCKED: MATCHING CHARGES';
   } else {
+    if (nodes[nodeIndex].rail!==targetRail) tutorialNodeMoved=true;
     nodes[nodeIndex].rail=targetRail;
   }
   railDrag=null;
@@ -492,18 +541,19 @@ window.addEventListener('keydown',e=>{
   const k=e.key.toLowerCase();
   keys[k]=true;
   keys[e.key]=true;
-  if(k==='q') { focus=Math.max(0,focus-3); focusInput.value=focus; }
-  if(k==='e') { focus=Math.min(100,focus+3); focusInput.value=focus; }
+  if(k==='q') { focus=Math.max(0,focus-3); focusInput.value=focus; tutorialPigment=true; }
+  if(k==='e') { focus=Math.min(100,focus+3); focusInput.value=focus; tutorialPigment=true; }
 });
 window.addEventListener('keyup',e=>{
   keys[e.key.toLowerCase()]=false;
   keys[e.key]=false;
 });
-focusInput.addEventListener('input',()=>{ focus=+focusInput.value; });
+focusInput.addEventListener('input',()=>{ focus=+focusInput.value; tutorialFocused=true; });
 canvas.addEventListener('wheel',e=>{
   e.preventDefault();
   focus=Math.max(0,Math.min(100,focus-Math.sign(e.deltaY)*3));
   focusInput.value=focus;
+  tutorialPigment=true;
 },{passive:false});
 
 window.addEventListener('resize',resize);

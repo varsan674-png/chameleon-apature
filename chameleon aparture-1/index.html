@@ -26,6 +26,12 @@
       <canvas id="world" aria-label="Pigment-shift aperture game"></canvas>
       <div class="scanlines"></div>
       <div class="reticle" id="reticle"><i></i><i></i></div>
+      <aside class="tutorial-card" id="tutorialCard" aria-live="polite">
+        <small>GUIDED STARTER · STEP <span id="tutorialStep">1</span>/5</small>
+        <h2 id="tutorialTitle">Guide the iris</h2>
+        <p id="tutorialText">Move the aperture with the mouse, drag, or arrow keys.</p>
+        <button id="tutorialNext" type="button">Check step</button>
+      </aside>
       <aside class="focus-panel">
         <label for="focus">PIGMENT FOCUS</label>
         <input id="focus" type="range" min="0" max="100" value="50">

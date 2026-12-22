@@ -30,6 +30,13 @@ input[type=range] { width: 100%; height: 2px; accent-color: #bdff70; }
 .objective small { color:#718579; font-size:7px; letter-spacing:.16em; }
 .objective strong { font-size:9px; font-weight:400; }
 .hint { position:absolute; left:50%; bottom:13px; transform:translateX(-50%); color:#90a699; font-size:8px; white-space:nowrap; text-shadow:0 1px 3px #000; }
+.tutorial-card { position:absolute; right:18px; bottom:18px; width:260px; padding:14px; z-index:4; background:rgba(5,15,12,.94); border:1px solid rgba(165,255,90,.5); box-shadow:0 12px 40px rgba(0,0,0,.45); }
+.tutorial-card small { color:#91aa98; font-size:8px; letter-spacing:.16em; }
+.tutorial-card h2 { margin:7px 0 5px; color:#dffff0; font:800 16px "Montserrat",sans-serif; }
+.tutorial-card p { min-height:34px; margin:0 0 10px; color:#9ab1a1; font-size:9px; line-height:1.55; }
+.tutorial-card button { width:100%; border:1px solid #a5ff5a; background:#15251b; color:#dffff0; padding:8px; font:9px "DM Mono",monospace; cursor:pointer; }
+.tutorial-card button:hover { background:#24402d; }
+.tutorial-card.complete { border-color:#dffff0; }
 footer { height:38px; display:flex; align-items:end; justify-content:space-between; color:#617268; font-size:8px; letter-spacing:.12em; }
 footer p { margin:0; }
 footer p:first-child { color:#90aa98; }

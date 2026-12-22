@@ -6,6 +6,7 @@ const syncValue = document.getElementById('syncValue');
 const formName = document.getElementById('formName');
 const objective = document.getElementById('objective');
 const statusText = document.getElementById('status');
+const lightValue = document.getElementById('lightValue');
 
 let w = 0, h = 0, dpr = 1;
 let pointer = { x: 0, y: 0 };
@@ -14,6 +15,18 @@ let focus = 50;
 let keys = {};
 let settled = 0;
 let solved = false;
+const captureDuration = 1.35;
+const maxLightTime = 90;
+let startedAt = performance.now();
+let captureHold = 0;
+let captureIndex = 0;
+let timedOut = false;
+const silhouetteTargets = [
+  { x: .27, y: .38, focus: 24, name: 'JUNGLE CAT', kind: 'cat' },
+  { x: .73, y: .34, focus: 58, name: 'GLASSWING', kind: 'moth' },
+  { x: .53, y: .70, focus: 84, name: 'CANOPY WRAITH', kind: 'bird' }
+];
+silhouetteTargets.forEach(target => { target.captured = false; });
 
 const canopy = [
   [.50,.22],[.43,.29],[.57,.29],[.38,.38],[.62,.38],[.31,.47],[.69,.47],
@@ -93,6 +106,60 @@ function drawVines(time) {
     ctx.stroke();
   }
   ctx.restore();
+}
+
+function drawSilhouette(target, alpha, crispness) {
+  const x = target.x * w;
+  const y = target.y * h;
+  const scale = Math.min(w,h) / 620;
+  ctx.save();
+  ctx.translate(x,y);
+  ctx.scale(scale,scale);
+  ctx.lineJoin = 'round';
+  ctx.lineCap = 'round';
+  ctx.strokeStyle = `rgba(222,255,196,${alpha})`;
+  ctx.fillStyle = `rgba(4,10,8,${alpha * .82})`;
+  ctx.lineWidth = 2.2 - crispness * .9;
+  ctx.shadowColor = crispness > .75 ? '#caff9b' : '#516d58';
+  ctx.shadowBlur = 4 + crispness * 7;
+  ctx.beginPath();
+
+  if (target.kind === 'cat') {
+    ctx.moveTo(-46,18); ctx.quadraticCurveTo(-36,-24,-8,-27);
+    ctx.lineTo(-18,-52); ctx.lineTo(5,-35); ctx.lineTo(22,-48);
+    ctx.lineTo(22,-20); ctx.quadraticCurveTo(48,-8,43,18);
+    ctx.quadraticCurveTo(30,42,-1,34); ctx.quadraticCurveTo(-27,48,-46,18);
+    ctx.moveTo(42,17); ctx.quadraticCurveTo(65,5,57,-18);
+  } else if (target.kind === 'moth') {
+    ctx.moveTo(0,-8);
+    ctx.bezierCurveTo(-18,-50,-58,-54,-61,-23); ctx.bezierCurveTo(-55,8,-25,23,0,13);
+    ctx.bezierCurveTo(25,23,55,8,61,-23); ctx.bezierCurveTo(58,-54,18,-50,0,-8);
+    ctx.moveTo(-2,10); ctx.quadraticCurveTo(-12,43,-24,58);
+    ctx.moveTo(2,10); ctx.quadraticCurveTo(12,43,24,58);
+  } else {
+    ctx.moveTo(-58,18); ctx.quadraticCurveTo(-25,-8,-8,-30);
+    ctx.quadraticCurveTo(2,-50,13,-29); ctx.quadraticCurveTo(29,-8,58,18);
+    ctx.quadraticCurveTo(29,29,0,17); ctx.quadraticCurveTo(-29,29,-58,18);
+    ctx.moveTo(13,-29); ctx.quadraticCurveTo(20,-48,32,-58);
+  }
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+  ctx.restore();
+}
+
+function drawCaptureTargets(time) {
+  const light = timedOut ? 0 : Math.max(.12, 1 - (time - startedAt) / (maxLightTime * 1000));
+  silhouetteTargets.forEach((target,index) => {
+    if (target.captured) return;
+    const current = index === captureIndex;
+    const dx = aperture.x - target.x * w;
+    const dy = aperture.y - target.y * h;
+    const frameDistance = Math.hypot(dx,dy);
+    const focusDistance = Math.abs(focus - target.focus);
+    const crispness = current ? Math.max(0,1 - frameDistance/120) * Math.max(0,1 - focusDistance/32) : .18;
+    drawSilhouette(target, (.10 + light * (current ? .58 : .18)) * (1 + Math.sin(time*.003+index)*.04), crispness);
+  });
 }
 
 function drawHiddenForm() {
@@ -176,15 +243,47 @@ function update() {
   aperture.x=Math.max(30,Math.min(w-30,aperture.x));
   aperture.y=Math.max(30,Math.min(h-30,aperture.y));
   reticle.style.left=`${aperture.x}px`; reticle.style.top=`${aperture.y}px`;
-  const active=nodes.filter(n=>n.latched).length;
-  settled=active/nodes.length;
-  const pct=Math.round(settled*100);
-  syncValue.textContent=`${String(pct).padStart(2,'0')}%`;
-  if(pct>=92&&!solved) {
-    solved=true;
-    formName.textContent='CANOPY WRAITH';
-    objective.textContent='Chromatic form revealed';
-    statusText.textContent='FIELD SYNCHRONIZED';
+  const elapsed=(performance.now()-startedAt)/1000;
+  const remaining=Math.max(0,maxLightTime-elapsed);
+  lightValue.textContent=`${remaining.toFixed(1)}s`;
+
+  if (remaining <= 0 && captureIndex < silhouetteTargets.length) {
+    timedOut=true;
+    lightValue.textContent='0.0s';
+    statusText.textContent='LIGHT EXPIRED';
+    objective.textContent='Targets lost to fading light';
+  } else if (!timedOut) {
+    const target=silhouetteTargets[captureIndex];
+    if (target && !target.captured) {
+      const dx=aperture.x-target.x*w, dy=aperture.y-target.y*h;
+      const inFrame=Math.hypot(dx,dy)<78;
+      const inFocus=Math.abs(focus-target.focus)<18;
+      if (inFrame && inFocus) {
+        captureHold += 1/60;
+        statusText.textContent=`HOLDING SHARP FRAME ${Math.min(100,Math.round(captureHold/captureDuration*100))}%`;
+        if (captureHold >= captureDuration) {
+          target.captured=true;
+          captureIndex++;
+          captureHold=0;
+          if (captureIndex < silhouetteTargets.length) {
+            statusText.textContent=`CAPTURED ${target.name}`;
+            objective.textContent=`Frame ${silhouetteTargets[captureIndex].name}`;
+          }
+        }
+      } else {
+        captureHold=Math.max(0,captureHold-.018);
+        statusText.textContent='SEARCHING SHARP SILHOUETTE';
+      }
+    }
+  }
+
+  const captured=silhouetteTargets.filter(target=>target.captured).length;
+  syncValue.textContent=`${String(Math.round(captured/silhouetteTargets.length*100)).padStart(2,'0')}%`;
+  formName.textContent=captured ? `${captured}/3 CAPTURED` : 'HIDDEN';
+  if (captured===silhouetteTargets.length) {
+    formName.textContent='3/3 SECURED';
+    objective.textContent='All silhouettes captured';
+    statusText.textContent='CAPTURE SEQUENCE COMPLETE';
   }
 }
 
@@ -192,6 +291,7 @@ function loop(time) {
   update();
   drawBackground(time);
   drawVines(time);
+  drawCaptureTargets(time);
   drawHiddenForm();
   drawNodes(time);
   drawAperture();

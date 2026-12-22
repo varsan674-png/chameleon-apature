@@ -9,6 +9,7 @@ const statusText = document.getElementById('status');
 const lightValue = document.getElementById('lightValue');
 const railValue = document.getElementById('railValue');
 const gazeValue = document.getElementById('gazeValue');
+const stageValue = document.getElementById('stageValue');
 const tutorialCard = document.getElementById('tutorialCard');
 const tutorialStep = document.getElementById('tutorialStep');
 const tutorialTitle = document.getElementById('tutorialTitle');
@@ -22,14 +23,15 @@ let focus = 50;
 let keys = {};
 let settled = 0;
 let solved = false;
+const hardMode = new URLSearchParams(location.search).get('level') === 'hard';
+let starterMode = !hardMode;
 const captureDuration = hardMode ? 1.1 : 1.35;
 const maxLightTime = hardMode ? 65 : 90;
 let startedAt = performance.now();
 let captureHold = 0;
 let captureIndex = 0;
 let timedOut = false;
-const hardMode = new URLSearchParams(location.search).get('level') === 'hard';
-let starterMode = !hardMode;
+let collisionCooldown = 0;
 const silhouetteTargets = hardMode ? [
   { x:.22,y:.33,focus:18,name:'JUNGLE CAT',kind:'cat' },
   { x:.78,y:.29,focus:42,name:'GLASSWING',kind:'moth' },
@@ -419,6 +421,19 @@ function update(time) {
   aperture.y=Math.max(30,Math.min(h-30,aperture.y));
   reticle.style.left=`${aperture.x}px`; reticle.style.top=`${aperture.y}px`;
 
+  collisionCooldown=Math.max(0,collisionCooldown-1);
+  if (collisionCooldown===0) {
+    const collision=activePredators.some(predator=>Math.hypot(aperture.x-predator.x*w,aperture.y-predator.y*h)<38);
+    if (collision) {
+      gazeThreat=Math.min(100,gazeThreat+18);
+      collisionCooldown=45;
+      canvas.parentElement.classList.remove('collision-flash');
+      void canvas.parentElement.offsetWidth;
+      canvas.parentElement.classList.add('collision-flash');
+      statusText.textContent='CONTACT! PREDATOR COLLISION';
+    }
+  }
+
   if (activePredators.length) {
     let exposure=0;
     activePredators.forEach(predator=>{
@@ -487,6 +502,8 @@ function update(time) {
   const railConflicts=forbiddenRailContacts();
   railValue.textContent=railConflicts ? `${railConflicts} CONFLICT${railConflicts===1?'':'S'}` : 'CLEAR';
   railValue.style.color=railConflicts?'#ff7777':'#a5ff5a';
+  const stage=Math.min(3,1+captured+(railConflicts===0?1:0));
+  stageValue.textContent=stage;
   if (!activePredators.length && !predatorOverwhelmed) {
     if (railConflicts) {
       objective.textContent='Separate matching charges on rails';

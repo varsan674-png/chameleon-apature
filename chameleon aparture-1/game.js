@@ -7,6 +7,7 @@ const formName = document.getElementById('formName');
 const objective = document.getElementById('objective');
 const statusText = document.getElementById('status');
 const lightValue = document.getElementById('lightValue');
+const railValue = document.getElementById('railValue');
 
 let w = 0, h = 0, dpr = 1;
 let pointer = { x: 0, y: 0 };
@@ -30,14 +31,19 @@ silhouetteTargets.forEach(target => { target.captured = false; });
 
 const canopy = [
   [.50,.22],[.43,.29],[.57,.29],[.38,.38],[.62,.38],[.31,.47],[.69,.47],
-  [.42,.49],[.58,.49],[.50,.58],[.36,.64],[.64,.64],[.50,.72]
+  [.42,.49],[.58,.49],[.50,.58],[.36,.64],[.64,.64]
 ];
 
 const nodes = canopy.map((p,i) => ({
   targetX: p[0], targetY: p[1],
   x: .12 + ((i * 0.173) % .76), y: .16 + ((i * 0.227) % .68),
-  vx: 0, vy: 0, targetPhase: (i % 3) / 3, active: false, latched: false
+  vx: 0, vy: 0, targetPhase: (i % 3) / 3, active: false, latched: false,
+  charge: i % 3, rail: [0,0,0,0,1,1,2,2,2,3,3,3][i]
 }));
+let railDrag = null;
+let railPointer = { x: 0, y: 0 };
+const railNames = ['A','B','C','D'];
+const chargeNames = ['α','β','γ'];
 
 function resize() {
   const rect = canvas.getBoundingClientRect();
@@ -108,6 +114,67 @@ function drawVines(time) {
   ctx.restore();
 }
 
+function railY(index) {
+  return h * (.69 + index * .065);
+}
+
+function railNodes(index) {
+  return nodes.map((node,i)=>({ node,i })).filter(item=>item.node.rail===index);
+}
+
+function railNodePosition(nodeIndex, railIndex) {
+  const railItems = railNodes(railIndex);
+  const position = railItems.findIndex(item=>item.i===nodeIndex);
+  if (position < 0) return { x: w*.5, y: railY(railIndex) };
+  const spread = railItems.length > 1 ? railItems.length : 1;
+  return { x: w * (.16 + position * .68/(spread-1 || 1)), y: railY(railIndex) };
+}
+
+function forbiddenRailContacts() {
+  let conflicts = 0;
+  railNames.forEach((_,rail)=>{
+    const charges = railNodes(rail).map(item=>item.node.charge);
+    conflicts += new Set(charges).size < charges.length ? 1 : 0;
+  });
+  return conflicts;
+}
+
+function railPreviewPosition(nodeIndex) {
+  const railItems = railNodes(railDrag?.rail ?? 0);
+  const position = railItems.findIndex(item=>item.i===nodeIndex);
+  if (position < 0) return railNodePosition(nodeIndex,nodes[nodeIndex].rail);
+  return railNodePosition(nodeIndex,nodes[nodeIndex].rail);
+}
+
+function drawRailNetwork() {
+  railNames.forEach((name,index)=>{
+    const y=railY(index);
+    ctx.beginPath(); ctx.moveTo(w*.11,y); ctx.lineTo(w*.89,y);
+    ctx.strokeStyle='rgba(194,255,170,.28)'; ctx.lineWidth=2; ctx.stroke();
+    ctx.font='9px monospace'; ctx.fillStyle='rgba(194,255,170,.65)';
+    ctx.fillText(name,w*.045,y+3);
+
+    railNodes(index).forEach((item)=>{
+      if (railDrag && railDrag.index===item.i) return;
+      const pos=railNodePosition(item.i,index);
+      drawRailNode(item.i,pos.x,pos.y);
+    });
+  });
+
+  if (railDrag) drawRailNode(railDrag.index,railPointer.x,railPointer.y);
+}
+
+function drawRailNode(index,x,y) {
+  const node=nodes[index];
+  const railHovered=railDrag ? railNames.indexOf(railNames.find((_,i)=>Math.abs(railY(i)-railPointer.y)<h*.033)) : -1;
+  const forbidden=railHovered>=0 && railNodes(railHovered).some(item=>item.i!==index && item.node.charge===node.charge);
+  ctx.beginPath(); ctx.arc(x,y,12,0,Math.PI*2);
+  ctx.fillStyle=forbidden?'#6d2525':['#55b6ff','#e6a8ff','#f2d36f'][node.charge]; ctx.fill();
+  ctx.strokeStyle=forbidden?'#ff7777':'rgba(235,255,220,.9)'; ctx.lineWidth=1.5; ctx.stroke();
+  ctx.fillStyle='#07110e'; ctx.font='bold 10px monospace'; ctx.textAlign='center';
+  ctx.fillText(chargeNames[node.charge],x,y+4); ctx.textAlign='start';
+}
+
 function drawSilhouette(target, alpha, crispness) {
   const x = target.x * w;
   const y = target.y * h;
@@ -167,7 +234,7 @@ function drawHiddenForm() {
   ctx.globalCompositeOperation='lighter';
   // Organic canopy / bird-like form assembled from the node constellation.
   const points = nodes.map(n => [n.targetX*w,n.targetY*h]);
-  const edges = [[0,1],[0,2],[1,3],[2,4],[3,5],[4,6],[5,7],[6,8],[7,9],[8,9],[7,10],[8,11],[9,12],[10,12],[11,12]];
+  const edges = [[0,1],[0,2],[1,3],[2,4],[3,5],[4,6],[5,7],[6,8],[7,9],[8,9],[7,10],[8,11]];
   let clarity = nodes.reduce((sum,n) => sum + (n.active ? 1 : 0),0)/nodes.length;
   clarity *= solved ? 1 : .65;
   ctx.lineWidth=1.2;
@@ -285,6 +352,16 @@ function update() {
     objective.textContent='All silhouettes captured';
     statusText.textContent='CAPTURE SEQUENCE COMPLETE';
   }
+
+  const railConflicts=forbiddenRailContacts();
+  railValue.textContent=railConflicts ? `${railConflicts} CONFLICT${railConflicts===1?'':'S'}` : 'CLEAR';
+  railValue.style.color=railConflicts?'#ff7777':'#a5ff5a';
+  if (railConflicts) {
+    objective.textContent='Separate matching charges on rails';
+  } else {
+    objective.textContent='Rail network stabilized';
+    statusText.textContent='RAIL NETWORK STABLE';
+  }
 }
 
 function loop(time) {
@@ -295,18 +372,50 @@ function loop(time) {
   drawHiddenForm();
   drawNodes(time);
   drawAperture();
+  drawRailNetwork();
   requestAnimationFrame(loop);
 }
 
 canvas.addEventListener('pointermove', e=>{
   const rect=canvas.getBoundingClientRect();
   pointer.x=e.clientX-rect.left; pointer.y=e.clientY-rect.top;
+  if (railDrag) {
+    railPointer.x=pointer.x;
+    railPointer.y=pointer.y;
+    return;
+  }
   if(e.buttons) { aperture.x=pointer.x; aperture.y=pointer.y; }
 });
 canvas.addEventListener('pointerdown', e=>{
   const rect=canvas.getBoundingClientRect();
-  aperture.x=e.clientX-rect.left; aperture.y=e.clientY-rect.top;
+  pointer.x=e.clientX-rect.left;
+  pointer.y=e.clientY-rect.top;
+  const hit=nodes.findIndex((node,index)=>{
+    const pos=railNodePosition(index,node.rail);
+    return Math.hypot(pointer.x-pos.x,pointer.y-pos.y)<18;
+  });
+  if (hit>=0) {
+    railDrag={ index:hit };
+    railPointer={ x:pointer.x,y:pointer.y };
+  } else {
+    aperture.x=pointer.x;
+    aperture.y=pointer.y;
+  }
   canvas.setPointerCapture(e.pointerId);
+});
+canvas.addEventListener('pointerup', ()=>{
+  if (!railDrag) return;
+  const nodeIndex=railDrag.index;
+  const targetRail=railNames
+    .map((_,index)=>({ index,distance:Math.abs(railY(index)-railPointer.y) }))
+    .sort((a,b)=>a.distance-b.distance)[0].index;
+  const forbidden=railNodes(targetRail).some(item=>item.i!==nodeIndex && item.node.charge===nodes[nodeIndex].charge);
+  if (forbidden) {
+    statusText.textContent='MOVE BLOCKED: MATCHING CHARGES';
+  } else {
+    nodes[nodeIndex].rail=targetRail;
+  }
+  railDrag=null;
 });
 
 window.addEventListener('keydown',e=>{

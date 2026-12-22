@@ -18,6 +18,8 @@ h1 span { color: var(--acid); }
 .level-select button.active { border-color:#a5ff5a; color:#dffff0; background:#17271d; }
 .stage-chip { margin-left:auto; color:#91aa98; }
 .stage-chip strong { color:#dffff0; }
+.attempt-chip { color:#91aa98; }
+.attempt-chip strong { color:#dffff0; }
 .collision-flash { animation:collision .18s 2 alternate; }
 @keyframes collision { from { box-shadow:inset 0 0 0 rgba(255,90,70,0); } to { box-shadow:inset 0 0 90px rgba(255,90,70,.65); } }
 .game { position: relative; height: min(68vh, 720px); min-height: 520px; margin-top: 12px; overflow: hidden; border: 1px solid #263a31; background: #09110f; }

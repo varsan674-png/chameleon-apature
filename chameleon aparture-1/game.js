@@ -10,6 +10,7 @@ const lightValue = document.getElementById('lightValue');
 const railValue = document.getElementById('railValue');
 const gazeValue = document.getElementById('gazeValue');
 const stageValue = document.getElementById('stageValue');
+const attemptValue = document.getElementById('attemptValue');
 const tutorialCard = document.getElementById('tutorialCard');
 const tutorialStep = document.getElementById('tutorialStep');
 const tutorialTitle = document.getElementById('tutorialTitle');
@@ -32,6 +33,37 @@ let captureHold = 0;
 let captureIndex = 0;
 let timedOut = false;
 let collisionCooldown = 0;
+let terminalTriggered = false;
+
+const attemptKey = 'chroma-aperture-attempt';
+const outcomeKey = 'chroma-aperture-last-outcome';
+
+function readSession(key) {
+  try { return sessionStorage.getItem(key); } catch (_) { return null; }
+}
+
+function writeSession(key, value) {
+  try { sessionStorage.setItem(key, value); } catch (_) {}
+}
+
+const attempt = Math.max(1, Number(readSession(attemptKey)) || 1);
+attemptValue.textContent = attempt;
+
+const previousOutcome = readSession(outcomeKey);
+const feedbackUntil = previousOutcome ? performance.now() + 4000 : 0;
+if (previousOutcome) {
+  statusText.textContent = previousOutcome;
+  writeSession(outcomeKey, '');
+}
+
+function restartAttempt(outcome) {
+  if (terminalTriggered) return;
+  terminalTriggered = true;
+  writeSession(outcomeKey, outcome);
+  writeSession(attemptKey, String(attempt + 1));
+  location.reload();
+}
+
 const silhouetteTargets = hardMode ? [
   { x:.22,y:.33,focus:18,name:'JUNGLE CAT',kind:'cat' },
   { x:.78,y:.29,focus:42,name:'GLASSWING',kind:'moth' },
@@ -430,7 +462,7 @@ function update(time) {
       canvas.parentElement.classList.remove('collision-flash');
       void canvas.parentElement.offsetWidth;
       canvas.parentElement.classList.add('collision-flash');
-      statusText.textContent='CONTACT! PREDATOR COLLISION';
+      if (performance.now() >= feedbackUntil) statusText.textContent='CONTACT! PREDATOR COLLISION';
     }
   }
 
@@ -446,14 +478,17 @@ function update(time) {
   } else {
     gazeThreat=Math.max(0,gazeThreat-.38);
   }
-  if (gazeThreat>=100) predatorOverwhelmed=true;
+  if (gazeThreat>=100) {
+    predatorOverwhelmed=true;
+    restartAttempt('LOSE — PREDATOR PRESSURE OVERWHELMED THE FIELD');
+  }
   gazeValue.textContent=`${Math.round(gazeThreat)}%`;
   gazeValue.style.color=gazeThreat>65?'#ff7777':gazeThreat>35?'#ffd66e':'#a5ff5a';
   if (predatorOverwhelmed) {
     statusText.textContent='GAZE OVERWHELM — RESETTING FIELD';
     gazeThreat=Math.max(0,gazeThreat-1.4);
     if (gazeThreat<=0) predatorOverwhelmed=false;
-  } else if (activePredators.length) {
+  } else if (activePredators.length && performance.now() >= feedbackUntil) {
     statusText.textContent='ACTIVE PREDATOR GAZE — MOVE / SHIFT FOCUS';
   }
   const elapsed=(performance.now()-startedAt)/1000;
@@ -465,6 +500,7 @@ function update(time) {
     lightValue.textContent='0.0s';
     statusText.textContent='LIGHT EXPIRED';
     objective.textContent='Targets lost to fading light';
+    restartAttempt('LOSE — FADING LIGHT EXPIRED');
   } else if (!timedOut) {
     const target=silhouetteTargets[captureIndex];
     if (target && !target.captured) {
@@ -473,19 +509,19 @@ function update(time) {
       const inFocus=Math.abs(focus-target.focus)<(hardMode?14:18);
       if (inFrame && inFocus) {
         captureHold += 1/60;
-        statusText.textContent=`HOLDING SHARP FRAME ${Math.min(100,Math.round(captureHold/captureDuration*100))}%`;
+        if (performance.now() >= feedbackUntil) statusText.textContent=`HOLDING SHARP FRAME ${Math.min(100,Math.round(captureHold/captureDuration*100))}%`;
         if (captureHold >= captureDuration) {
           target.captured=true;
           captureIndex++;
           captureHold=0;
           if (captureIndex < silhouetteTargets.length) {
-            statusText.textContent=`CAPTURED ${target.name}`;
+            if (performance.now() >= feedbackUntil) statusText.textContent=`CAPTURED ${target.name}`;
             objective.textContent=`Frame ${silhouetteTargets[captureIndex].name}`;
           }
         }
       } else {
         captureHold=Math.max(0,captureHold-.018);
-        statusText.textContent='SEARCHING SHARP SILHOUETTE';
+        if (performance.now() >= feedbackUntil) statusText.textContent='SEARCHING SHARP SILHOUETTE';
       }
     }
   }
@@ -497,6 +533,9 @@ function update(time) {
     formName.textContent=`${silhouetteTargets.length}/${silhouetteTargets.length} SECURED`;
     objective.textContent='All silhouettes captured';
     statusText.textContent='CAPTURE SEQUENCE COMPLETE';
+    restartAttempt('WIN — SILHOUETTES SECURED');
+  } else if (silhouetteTargets[captureIndex]) {
+    objective.textContent=`Frame ${silhouetteTargets[captureIndex].name}`;
   }
 
   const railConflicts=forbiddenRailContacts();
@@ -504,13 +543,8 @@ function update(time) {
   railValue.style.color=railConflicts?'#ff7777':'#a5ff5a';
   const stage=Math.min(3,1+captured+(railConflicts===0?1:0));
   stageValue.textContent=stage;
-  if (!activePredators.length && !predatorOverwhelmed) {
-    if (railConflicts) {
-      objective.textContent='Separate matching charges on rails';
-    } else {
-      objective.textContent='Rail network stabilized';
-      statusText.textContent='RAIL NETWORK STABLE';
-    }
+  if (!activePredators.length && !predatorOverwhelmed && railConflicts && captured < silhouetteTargets.length && performance.now() >= feedbackUntil) {
+    statusText.textContent='RAIL NETWORK CONFLICT — SEPARATE MATCHING CHARGES';
   }
 }
 

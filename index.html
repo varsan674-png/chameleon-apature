@@ -1,0 +1,71 @@
+    <!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Chroma Aperture</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="shell">
+    <header class="topbar">
+      <div>
+        <p class="eyebrow">PIGMENT-SHIFT EXPEDITION</p>
+        <h1>CHROMA <span>APERTURE</span></h1>
+      </div>
+      <div class="readout" aria-label="Stage status">
+        <div title="Current silhouette and capture status"><small>FORM</small><strong id="formName">HIDDEN</strong></div>
+        <div title="Percentage of silhouettes captured"><small>SYNC / PROGRESS</small><strong id="syncValue">00%</strong></div>
+        <div class="light-readout" title="Time remaining before fading light ends the stage"><small>LIGHT</small><strong id="lightValue">90.0s</strong><span id="lightBar"><i></i></span></div>
+        <div title="Rail network charge conflicts"><small>RAILS</small><strong id="railValue">CONFLICT</strong></div>
+        <div title="Predator gaze pressure"><small>GAZE / DANGER</small><strong id="gazeValue">0%</strong></div>
+        <div title="Whether the current silhouette is aligned and sharp enough to capture"><small>CAPTURE</small><strong id="captureStatus">SEARCHING</strong></div>
+        <div title="Recent aperture or node contact feedback"><small>COLLISION</small><strong id="collisionStatus">CLEAR</strong></div>
+      </div>
+    </header>
+
+    <nav class="level-select" aria-label="Level selection">
+      <span id="levelName">LEVEL 1 · GUIDED</span>
+      <button type="button" data-level="starter" title="Calm guided stage: learn iris, pigment, and rail controls">Starter · Guided</button>
+      <button type="button" data-level="hard" title="Advanced stage: 18 nodes, 6 rails, and predator pressure">Hard · Multi-node</button>
+      <span class="stage-chip">STAGE <strong id="stageValue">1</strong></span>
+      <span class="attempt-chip">ATTEMPT <strong id="attemptValue">1</strong></span>
+    </nav>
+
+    <section class="game">
+      <canvas id="world" aria-label="Pigment-shift aperture game"></canvas>
+      <div class="scanlines"></div>
+      <div class="reticle" id="reticle"><i></i><i></i></div>
+      <aside class="tutorial-card" id="tutorialCard" aria-live="polite">
+        <small>GUIDED STARTER · STEP <span id="tutorialStep">1</span>/5</small>
+        <h2 id="tutorialTitle">Guide the iris</h2>
+        <p id="tutorialText">Move the aperture with the mouse, drag, or arrow keys.</p>
+        <button id="tutorialNext" type="button">Check step</button>
+      </aside>
+      <aside class="rail-guide" aria-live="polite">
+        <small>NODE ROUTE GUIDE</small>
+        <strong id="railRoute">Target route pending</strong>
+        <span id="railSafety">Charges α β γ must be separated</span>
+      </aside>
+      <aside class="focus-panel">
+        <label for="focus">PIGMENT FOCUS <strong id="focusValue">50</strong></label>
+        <input id="focus" type="range" min="0" max="100" step="1" value="50">
+        <div class="focus-meter"><span id="focusMeter"></span></div>
+        <div class="ticks"><span>Violet</span><span>Green</span><span>Amber</span></div>
+      </aside>
+      <div class="objective">
+        <span id="objectiveIcon">◈</span>
+        <div><small>FIELD OBJECTIVE</small><strong id="objective">Calm practice — learn the aperture and frame the Jungle Cat</strong></div>
+      </div>
+      <div class="reveal-guide" id="revealGuide" aria-live="polite">SEARCH: shift aperture until foliage separates</div>
+      <div class="hint" id="hint">Mouse: move/drag nodes · WASD/arrows: move iris · Q/E or wheel: shift pigment · [/] select node · ,/. route rail · Watch target, rails, and eyes</div>
+    </section>
+
+    <footer>
+      <p><span class="dot"></span> APERTURE LINK ACTIVE</p>
+      <p id="status" aria-live="polite">SEARCHING CHROMATIC FIELD</p>
+    </footer>
+  </main>
+  <script src="game.js"></script>
+</body>
+</html>

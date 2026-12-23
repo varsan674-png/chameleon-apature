@@ -650,6 +650,20 @@ function drawAperture() {
   ctx.beginPath(); ctx.arc(aperture.x,aperture.y,3,0,Math.PI*2); ctx.fillStyle='#dcffc9'; ctx.fill();
 }
 
+function predatorEscapeStatus(activePredators) {
+  const nearest=activePredators
+    .map(predator=>({...predator,distance:Math.hypot(aperture.x-predator.x*w,aperture.y-predator.y*h)}))
+    .sort((a,b)=>a.distance-b.distance)[0];
+  if (!nearest) return 'ACTIVE PREDATOR GAZE';
+  const dx=aperture.x-nearest.x*w;
+  const dy=aperture.y-nearest.y*h;
+  const direction=Math.abs(dx)>=Math.abs(dy)
+    ? (dx>=0?'RIGHT':'LEFT')
+    : (dy>=0?'DOWN':'UP');
+  const focusSafe=Math.abs(focus-nearest.safeFocus)<18;
+  return `ACTIVE GAZE — MOVE ${direction} AWAY${focusSafe?'':` · SHIFT PIGMENT TOWARD ${nearest.safeFocus}`}`;
+}
+
 function update(time) {
   focusValue.textContent=focus;
   const activePredators=predators.filter(predator=>predatorState(predator,time)==='active');
@@ -701,10 +715,10 @@ function update(time) {
     statusText.textContent='GAZE OVERWHELM — RESETTING FIELD';
     gazeThreat=Math.max(0,gazeThreat-1.4);
     if (gazeThreat<=0) predatorOverwhelmed=false;
+  } else if (activePredators.length && performance.now() >= feedbackUntil) {
+    statusText.textContent=predatorEscapeStatus(activePredators);
   } else if (hardMode && !activePredators.length && performance.now() >= feedbackUntil) {
     statusText.textContent='CONSTANT PRESSURE — ROUTE NODES AND KEEP THE IRIS MOVING';
-  } else if (activePredators.length && performance.now() >= feedbackUntil) {
-    statusText.textContent='ACTIVE PREDATOR GAZE — MOVE / SHIFT FOCUS';
   }
   const elapsed=(performance.now()-startedAt)/1000;
   const remaining=Math.max(0,maxLightTime-elapsed);
@@ -797,6 +811,9 @@ function update(time) {
   stageValue.textContent=stage;
   if (!activePredators.length && !predatorOverwhelmed && railConflicts && captured < silhouetteTargets.length && performance.now() >= feedbackUntil) {
     statusText.textContent='RAIL NETWORK CONFLICT — SEPARATE MATCHING CHARGES';
+  }
+  if (activePredators.length && !predatorOverwhelmed && performance.now() >= feedbackUntil) {
+    statusText.textContent=predatorEscapeStatus(activePredators);
   }
 }
 

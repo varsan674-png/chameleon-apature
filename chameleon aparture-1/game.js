@@ -113,11 +113,11 @@ let tutorialFocused = false;
 let tutorialPigment = false;
 let tutorialNodeMoved = false;
 const tutorialStages = [
-  { title:'Guide the iris', text:'In this quiet opening, move the aperture with the mouse, drag, or arrow keys.', check:()=>tutorialMoved },
-  { title:'Shape the focus', text:'Take your time: move the pigment focus slider away from 50.', check:()=>tutorialFocused },
-  { title:'Shift pigment', text:'Practice Q/E or the mouse wheel until pigment shifts feel controlled.', check:()=>tutorialPigment },
-  { title:'Guide an aperture node', text:'Try dragging a charged node onto another rail, then return if it is blocked.', check:()=>tutorialNodeMoved },
-  { title:'Capture a silhouette', text:'Practice framing the Jungle Cat and hold until the capture completes reliably.', check:()=>silhouetteTargets[0].captured }
+  { title:'Guide the iris', text:'In this quiet opening, move the aperture with the mouse, drag, or arrow keys. Position is the first part of focus.', check:()=>tutorialMoved },
+  { title:'Shape the focus', text:'Take your time: move the pigment focus slider away from 50. Iris focus is what makes the silhouette readable.', check:()=>tutorialFocused },
+  { title:'Shift pigment', text:'Practice Q/E or the mouse wheel until pigment shifts feel controlled. Pigment shifts refine the focus match.', check:()=>tutorialPigment },
+  { title:'Guide an aperture node', text:'Try dragging a charged node onto another rail. Routing must leave enough alignment and avoid matching-charge conflicts.', check:()=>tutorialNodeMoved },
+  { title:'Combine the skills', text:'Frame the Jungle Cat, tune pigment focus, and hold steady until capture completes reliably.', check:()=>silhouetteTargets[0].captured }
 ];
 function renderTutorial() {
   const stage=tutorialStages[tutorialIndex];
@@ -127,6 +127,11 @@ function renderTutorial() {
   tutorialNext.textContent=tutorialIndex===tutorialStages.length-1?'Finish capture':'Check step';
 }
 function advanceTutorial() {
+  if (tutorialIndex>=tutorialStages.length) {
+    const base=location.href.split('?')[0];
+    location.href=`${base}?level=hard`;
+    return;
+  }
   if (!tutorialStages[tutorialIndex].check()) {
     tutorialText.textContent='Not yet — '+tutorialStages[tutorialIndex].text;
     return;
@@ -135,9 +140,8 @@ function advanceTutorial() {
   if (tutorialIndex>=tutorialStages.length) {
     tutorialCard.classList.add('complete');
     tutorialTitle.textContent='Starter complete';
-    tutorialText.textContent='Calm practice complete. Keep framing silhouettes until the controls feel reliable.';
-    tutorialNext.textContent='Close';
-    tutorialNext.onclick=()=>{ tutorialCard.style.display='none'; };
+    tutorialText.textContent='You have combined iris position, focus, pigment shifts, and rail routing. The next field adds speed and more nodes.';
+    tutorialNext.textContent='Continue to Hard Challenge';
     return;
   }
   renderTutorial();

@@ -113,11 +113,11 @@ let tutorialFocused = false;
 let tutorialPigment = false;
 let tutorialNodeMoved = false;
 const tutorialStages = [
-  { title:'Guide the iris', text:'Move the aperture with the mouse, drag, or arrow keys.', check:()=>tutorialMoved },
-  { title:'Shape the focus', text:'Move the pigment focus slider away from 50.', check:()=>tutorialFocused },
-  { title:'Shift pigment', text:'Use Q/E or the mouse wheel to shift pigment.', check:()=>tutorialPigment },
-  { title:'Guide an aperture node', text:'Drag one charged node onto another rail.', check:()=>tutorialNodeMoved },
-  { title:'Capture a silhouette', text:'Frame the Jungle Cat and hold until capture completes.', check:()=>silhouetteTargets[0].captured }
+  { title:'Guide the iris', text:'In this quiet opening, move the aperture with the mouse, drag, or arrow keys.', check:()=>tutorialMoved },
+  { title:'Shape the focus', text:'Take your time: move the pigment focus slider away from 50.', check:()=>tutorialFocused },
+  { title:'Shift pigment', text:'Practice Q/E or the mouse wheel until pigment shifts feel controlled.', check:()=>tutorialPigment },
+  { title:'Guide an aperture node', text:'Try dragging a charged node onto another rail, then return if it is blocked.', check:()=>tutorialNodeMoved },
+  { title:'Capture a silhouette', text:'Practice framing the Jungle Cat and hold until the capture completes reliably.', check:()=>silhouetteTargets[0].captured }
 ];
 function renderTutorial() {
   const stage=tutorialStages[tutorialIndex];
@@ -135,7 +135,7 @@ function advanceTutorial() {
   if (tutorialIndex>=tutorialStages.length) {
     tutorialCard.classList.add('complete');
     tutorialTitle.textContent='Starter complete';
-    tutorialText.textContent='Calm practice complete. Continue exploring the guided field.';
+    tutorialText.textContent='Calm practice complete. Keep framing silhouettes until the controls feel reliable.';
     tutorialNext.textContent='Close';
     tutorialNext.onclick=()=>{ tutorialCard.style.display='none'; };
     return;
@@ -777,7 +777,9 @@ function update(time) {
     statusText.textContent='CAPTURE SEQUENCE COMPLETE';
     restartAttempt('WIN — SILHOUETTES SECURED');
   } else if (silhouetteTargets[captureIndex]) {
-    objective.textContent=`Frame ${silhouetteTargets[captureIndex].name}`;
+    objective.textContent=starterMode
+      ? `Calm practice — frame ${silhouetteTargets[captureIndex].name}`
+      : `Frame ${silhouetteTargets[captureIndex].name}`;
   }
 
   const railConflicts=forbiddenRailContacts();
@@ -880,5 +882,9 @@ document.querySelectorAll('[data-level]').forEach(button=>{
   });
 });
 if (hardMode && tutorialCard) tutorialCard.style.display='none';
+if (starterMode) {
+  objective.textContent='Calm practice — learn the aperture and frame the Jungle Cat';
+  statusText.textContent='CALM STARTER FIELD — PRACTICE AT YOUR PACE';
+}
 resize();
 requestAnimationFrame(loop);

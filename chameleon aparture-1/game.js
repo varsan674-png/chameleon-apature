@@ -272,14 +272,20 @@ function drawPredatorEyes(time) {
   if (starterMode) return;
   predators.forEach((predator,index)=>{
     const state=predatorState(predator,time);
-    const alpha=state==='hidden'?.08:state==='tracking'?.42:.92;
-    if (state==='hidden' && index%2===0) return;
+    const alpha=state==='hidden' ? (index%2===0?.045:.09) : state==='tracking'?.58:.92;
     const x=predator.x*w, y=predator.y*h;
     const pupilDx=(aperture.x-x)/Math.max(90,Math.hypot(aperture.x-x,aperture.y-y))*5;
     const pupilDy=(aperture.y-y)/Math.max(90,Math.hypot(aperture.x-x,aperture.y-y))*5;
     ctx.save();
     ctx.translate(x,y);
     ctx.rotate((index-.5)*.12);
+    if (state==='hidden') {
+      ctx.strokeStyle=`rgba(${70+index*9},${110+index*5},${78+index*3},${.16+index*.012})`;
+      ctx.lineWidth=9;
+      ctx.beginPath();
+      ctx.moveTo(-32,18); ctx.bezierCurveTo(-10,-20,12,22,34,-16);
+      ctx.stroke();
+    }
     ctx.fillStyle=`rgba(32,52,35,${alpha*.48})`;
     ctx.beginPath(); ctx.ellipse(-12,0,21,7,0,0,Math.PI*2); ctx.ellipse(12,0,21,7,0,0,Math.PI*2); ctx.fill();
     ctx.fillStyle=`rgba(228,255,184,${alpha})`;
@@ -289,6 +295,13 @@ function drawPredatorEyes(time) {
       ctx.beginPath(); ctx.arc(eyeX+pupilDx,0+pupilDy,state==='active'?3.2:2.2,0,Math.PI*2); ctx.fill();
       ctx.fillStyle=`rgba(228,255,184,${alpha})`;
     });
+    if (state==='tracking') {
+      ctx.strokeStyle='rgba(255,214,110,.5)';
+      ctx.lineWidth=1;
+      ctx.setLineDash([3,5]);
+      ctx.beginPath(); ctx.arc(0,0,31+Math.sin(time*.006+index)*3,0,Math.PI*2); ctx.stroke();
+      ctx.setLineDash([]);
+    }
     if(state==='active'){
       ctx.strokeStyle='rgba(255,90,70,.75)'; ctx.lineWidth=1;
       ctx.beginPath(); ctx.arc(0,0,34,0,Math.PI*2); ctx.stroke();
@@ -664,9 +677,14 @@ function predatorEscapeStatus(activePredators) {
   return `ACTIVE GAZE — MOVE ${direction} AWAY${focusSafe?'':` · SHIFT PIGMENT TOWARD ${nearest.safeFocus}`}`;
 }
 
+function trackingPredators(time) {
+  return predators.filter(predator=>predatorState(predator,time)==='tracking');
+}
+
 function update(time) {
   focusValue.textContent=focus;
   const activePredators=predators.filter(predator=>predatorState(predator,time)==='active');
+  const watchingPredators=trackingPredators(time);
   const speed=activePredators.length?(hardMode?6.8:5.4):3.2;
   const moving=keys.ArrowLeft||keys.ArrowRight||keys.ArrowUp||keys.ArrowDown||keys.a||keys.d||keys.w||keys.s;
   if(moving) tutorialMoved=true;
@@ -717,6 +735,8 @@ function update(time) {
     if (gazeThreat<=0) predatorOverwhelmed=false;
   } else if (activePredators.length && performance.now() >= feedbackUntil) {
     statusText.textContent=predatorEscapeStatus(activePredators);
+  } else if (watchingPredators.length && performance.now() >= feedbackUntil) {
+    statusText.textContent=`EYES EMERGING — ${watchingPredators.length} TRACKING · ADJUST POSITION/FOCUS BEFORE THEY ACTIVATE`;
   } else if (hardMode && !activePredators.length && performance.now() >= feedbackUntil) {
     statusText.textContent='CONSTANT PRESSURE — ROUTE NODES AND KEEP THE IRIS MOVING';
   }
@@ -809,7 +829,7 @@ function update(time) {
   railValue.style.color=railConflicts?'#ff7777':'#a5ff5a';
   const stage=Math.min(3,1+captured+(railConflicts===0?1:0));
   stageValue.textContent=stage;
-  if (!activePredators.length && !predatorOverwhelmed && railConflicts && captured < silhouetteTargets.length && performance.now() >= feedbackUntil) {
+  if (!activePredators.length && !watchingPredators.length && !predatorOverwhelmed && railConflicts && captured < silhouetteTargets.length && performance.now() >= feedbackUntil) {
     statusText.textContent='RAIL NETWORK CONFLICT — SEPARATE MATCHING CHARGES';
   }
   if (activePredators.length && !predatorOverwhelmed && performance.now() >= feedbackUntil) {

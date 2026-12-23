@@ -856,22 +856,28 @@ function update(time) {
   const captured=silhouetteTargets.filter(target=>target.captured).length;
   syncValue.textContent=`${String(Math.round(captured/silhouetteTargets.length*100)).padStart(2,'0')}%`;
   formName.textContent=captured ? `${captured}/${silhouetteTargets.length} CAPTURED` : 'HIDDEN';
+  const railConflicts=forbiddenRailContacts();
+  railValue.textContent=railConflicts ? `${railConflicts} CONFLICT${railConflicts===1?'':'S'}` : 'CLEAR';
+  railValue.style.color=railConflicts?'#ff7777':'#a5ff5a';
+  const stage=Math.min(3,1+captured+(railConflicts===0?1:0));
+  stageValue.textContent=stage;
   if (captured===silhouetteTargets.length) {
-    formName.textContent=`${silhouetteTargets.length}/${silhouetteTargets.length} SECURED`;
-    objective.textContent='All silhouettes captured';
-    statusText.textContent='CAPTURE SEQUENCE COMPLETE';
-    restartAttempt('WIN — SILHOUETTES SECURED');
+    if (railConflicts===0) {
+      formName.textContent=`${silhouetteTargets.length}/${silhouetteTargets.length} SECURED`;
+      objective.textContent='Stage cleared — all captures and rails secure';
+      statusText.textContent='CAPTURE SEQUENCE COMPLETE · NETWORK SECURE';
+      restartAttempt('WIN — SILHOUETTES SECURED');
+    } else {
+      formName.textContent=`${silhouetteTargets.length}/${silhouetteTargets.length} CAPTURED`;
+      objective.textContent='Captures complete — clear rail conflicts to finish';
+      statusText.textContent='CAPTURED · NETWORK UNSAFE — SEPARATE MATCHING CHARGES';
+    }
   } else if (silhouetteTargets[captureIndex]) {
     objective.textContent=starterMode
       ? `Calm practice — frame ${silhouetteTargets[captureIndex].name}`
       : `Advanced challenge — frame ${silhouetteTargets[captureIndex].name} · speed + precision`;
   }
 
-  const railConflicts=forbiddenRailContacts();
-  railValue.textContent=railConflicts ? `${railConflicts} CONFLICT${railConflicts===1?'':'S'}` : 'CLEAR';
-  railValue.style.color=railConflicts?'#ff7777':'#a5ff5a';
-  const stage=Math.min(3,1+captured+(railConflicts===0?1:0));
-  stageValue.textContent=stage;
   if (!activePredators.length && !watchingPredators.length && !predatorOverwhelmed && railConflicts && captured < silhouetteTargets.length && performance.now() >= feedbackUntil) {
     statusText.textContent='RAIL NETWORK CONFLICT — SEPARATE MATCHING CHARGES';
   }

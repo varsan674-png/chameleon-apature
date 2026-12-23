@@ -324,8 +324,42 @@ function railMoveForbidsCharge(nodeIndex, targetRail) {
   return railNodes(targetRail).some(item=>item.i!==nodeIndex && item.node.charge===nodes[nodeIndex].charge);
 }
 
+function railAtPointer(pointerY) {
+  return railNames.findIndex((_,rail)=>Math.abs(railY(rail)-pointerY)<h*.033);
+}
+
+function projectedRailNodePositions(nodeIndex, targetRail) {
+  const projected = railNodes(targetRail)
+    .filter(item=>item.i!==nodeIndex)
+    .map(item=>item.i);
+  projected.push(nodeIndex);
+  projected.sort((a,b)=>a-b);
+  const spread = projected.length > 1 ? projected.length : 1;
+  return projected.map((index,position)=>({
+    index,
+    x: w * (.16 + position * .68/(spread-1 || 1)),
+    y: railY(targetRail)
+  }));
+}
+
+function railMoveCausesNodeCollision(nodeIndex, targetRail) {
+  if (nodes[nodeIndex].rail===targetRail) return false;
+  const projected=projectedRailNodePositions(nodeIndex,targetRail);
+  for (let i=0;i<projected.length;i++) {
+    for (let j=i+1;j<projected.length;j++) {
+      if (Math.hypot(projected[i].x-projected[j].x,projected[i].y-projected[j].y)<30) return true;
+    }
+  }
+  return false;
+}
+
+function railMoveBlocked(nodeIndex, targetRail) {
+  return railMoveForbidsCharge(nodeIndex,targetRail) ||
+    railMoveCausesNodeCollision(nodeIndex,targetRail);
+}
+
 function safeAlternateRails(nodeIndex) {
-  return railNames.map((_,rail)=>rail).filter(rail=>!railMoveForbidsCharge(nodeIndex,rail));
+  return railNames.map((_,rail)=>rail).filter(rail=>!railMoveBlocked(nodeIndex,rail));
 }
 
 function routeRailForTarget(target) {
@@ -354,8 +388,8 @@ function drawRailNetwork() {
     const hovered=railNames.indexOf(railNames.find((_,i)=>Math.abs(railY(i)-railPointer.y)<h*.033));
     const safeRails=safeAlternateRails(railDrag.index);
     railSafety.textContent=hovered>=0
-      ? (railMoveForbidsCharge(railDrag.index,hovered)
-        ? `Rail ${railNames[hovered]} unsafe: matching charge`
+      ? (railMoveBlocked(railDrag.index,hovered)
+        ? `Rail ${railNames[hovered]} unsafe: charge or node collision`
         : `Rail ${railNames[hovered]} safe · alternatives ${safeRails.map(rail=>railNames[rail]).join(' ')}`)
       : `Safe alternatives: ${safeRails.map(rail=>railNames[rail]).join(' ')}`;
   } else {
@@ -386,7 +420,7 @@ function drawRailNetwork() {
       ctx.fillText('ROUTE',w*.79,y-8);
     }
     if (railDrag) {
-      const unsafe=railMoveForbidsCharge(railDrag.index,index);
+      const unsafe=railMoveBlocked(railDrag.index,index);
       ctx.beginPath();
       ctx.arc(w*.93,y,5,0,Math.PI*2);
       ctx.fillStyle=unsafe?'#ff7777':'#a5ff5a';
@@ -409,7 +443,7 @@ function drawRailNetwork() {
 function drawRailNode(index,x,y) {
   const node=nodes[index];
   const railHovered=railDrag ? railNames.indexOf(railNames.find((_,i)=>Math.abs(railY(i)-railPointer.y)<h*.033)) : -1;
-  const forbidden=railHovered>=0 && railNodes(railHovered).some(item=>item.i!==index && item.node.charge===node.charge);
+  const forbidden=railHovered>=0 && railMoveBlocked(index,railHovered);
   ctx.beginPath(); ctx.arc(x,y,12,0,Math.PI*2);
   ctx.fillStyle=forbidden?'#6d2525':['#55b6ff','#e6a8ff','#f2d36f'][node.charge]; ctx.fill();
   ctx.strokeStyle=forbidden?'#ff7777':'rgba(235,255,220,.9)'; ctx.lineWidth=1.5; ctx.stroke();
@@ -776,6 +810,7 @@ canvas.addEventListener('pointermove', e=>{
   if (railDrag) {
     railPointer.x=pointer.x;
     railPointer.y=pointer.y;
+    railDrag.proposedRail=railAtPointer(pointer.y);
     return;
   }
   if(e.buttons) { aperture.x=pointer.x; aperture.y=pointer.y; tutorialMoved=true; }
@@ -789,7 +824,7 @@ canvas.addEventListener('pointerdown', e=>{
     return Math.hypot(pointer.x-pos.x,pointer.y-pos.y)<18;
   });
   if (hit>=0) {
-    railDrag={ index:hit };
+    railDrag={ index:hit, proposedRail:railAtPointer(pointer.y) };
     railPointer={ x:pointer.x,y:pointer.y };
   } else {
     aperture.x=pointer.x;
@@ -801,13 +836,14 @@ canvas.addEventListener('pointerdown', e=>{
 canvas.addEventListener('pointerup', ()=>{
   if (!railDrag) return;
   const nodeIndex=railDrag.index;
-  const targetRail=railNames
-    .map((_,index)=>({ index,distance:Math.abs(railY(index)-railPointer.y) }))
-    .sort((a,b)=>a.distance-b.distance)[0].index;
-  const forbidden=railMoveForbidsCharge(nodeIndex,targetRail);
-  if (forbidden) {
-    const alternatives=safeAlternateRails(nodeIndex).map(rail=>railNames[rail]).join(' ');
-    statusText.textContent=`MOVE BLOCKED: matching charges · safe rails ${alternatives}`;
+  const targetRail=railAtPointer(railPointer.y);
+  if (targetRail<0) {
+    statusText.textContent='MOVE CANCELLED — RETURNED TO THE CURRENT RAIL';
+  } else if (railMoveBlocked(nodeIndex,targetRail)) {
+    const alternatives=safeAlternateRails(nodeIndex)
+      .filter(rail=>!railMoveCausesNodeCollision(nodeIndex,rail))
+      .map(rail=>railNames[rail]).join(' ');
+    statusText.textContent=`MOVE BLOCKED: destination unsafe · safe rails ${alternatives || 'none'}`;
   } else {
     if (nodes[nodeIndex].rail!==targetRail) tutorialNodeMoved=true;
     nodes[nodeIndex].rail=targetRail;

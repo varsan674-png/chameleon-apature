@@ -105,6 +105,7 @@ const nodes = canopy.map((p,i) => ({
 }));
 let railDrag = null;
 let railPointer = { x: 0, y: 0 };
+let keyboardRailNode = 0;
 let gazeThreat = 0;
 let predatorOverwhelmed = false;
 let tutorialIndex = 0;
@@ -912,6 +913,26 @@ window.addEventListener('keydown',e=>{
   keys[e.key]=true;
   if(k==='q') { focus=Math.max(0,focus-1); focusInput.value=focus; focusValue.textContent=focus; tutorialPigment=true; }
   if(k==='e') { focus=Math.min(100,focus+1); focusInput.value=focus; focusValue.textContent=focus; tutorialPigment=true; }
+  if(e.key==='[' || e.key===']') {
+    e.preventDefault();
+    keyboardRailNode=(keyboardRailNode+(e.key===']'?1:-1)+nodes.length)%nodes.length;
+    statusText.textContent=`NODE ${keyboardRailNode+1}/${nodes.length} SELECTED · CHARGE ${chargeNames[nodes[keyboardRailNode].charge]} · RAIL ${railNames[nodes[keyboardRailNode].rail]}`;
+  }
+  if(e.key===',' || e.key==='.') {
+    e.preventDefault();
+    const nodeIndex=keyboardRailNode;
+    const direction=e.key==='.'?1:-1;
+    const targetRail=Math.max(0,Math.min(railNames.length-1,nodes[nodeIndex].rail+direction));
+    if (targetRail===nodes[nodeIndex].rail) {
+      statusText.textContent='NODE ALREADY AT THAT RAIL EDGE';
+    } else if (railMoveBlocked(nodeIndex,targetRail)) {
+      statusText.textContent=`KEYBOARD MOVE BLOCKED · TRY A SAFE RAIL`;
+    } else {
+      nodes[nodeIndex].rail=targetRail;
+      tutorialNodeMoved=true;
+      statusText.textContent=`NODE ${nodeIndex+1} MOVED TO RAIL ${railNames[targetRail]} · CHARGE ${chargeNames[nodes[nodeIndex].charge]}`;
+    }
+  }
 });
 window.addEventListener('keyup',e=>{
   keys[e.key.toLowerCase()]=false;

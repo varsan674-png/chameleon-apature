@@ -1,4 +1,4 @@
-<!doctype html>
+    <!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
@@ -13,12 +13,13 @@
         <p class="eyebrow">PIGMENT-SHIFT EXPEDITION</p>
         <h1>CHROMA <span>APERTURE</span></h1>
       </div>
-      <div class="readout">
-        <div><small>FORM</small><strong id="formName">HIDDEN</strong></div>
-        <div><small>SYNC</small><strong id="syncValue">00%</strong></div>
-        <div class="light-readout"><small>LIGHT</small><strong id="lightValue">90.0s</strong><span id="lightBar"><i></i></span></div>
-        <div><small>RAILS</small><strong id="railValue">CONFLICT</strong></div>
-        <div><small>GAZE</small><strong id="gazeValue">0%</strong></div>
+      <div class="readout" aria-label="Stage status">
+        <div title="Current silhouette and capture status"><small>FORM</small><strong id="formName">HIDDEN</strong></div>
+        <div title="Percentage of silhouettes captured"><small>SYNC / PROGRESS</small><strong id="syncValue">00%</strong></div>
+        <div class="light-readout" title="Time remaining before fading light ends the stage"><small>LIGHT</small><strong id="lightValue">90.0s</strong><span id="lightBar"><i></i></span></div>
+        <div title="Rail network charge conflicts"><small>RAILS</small><strong id="railValue">CONFLICT</strong></div>
+        <div title="Predator gaze pressure"><small>GAZE / DANGER</small><strong id="gazeValue">0%</strong></div>
+        <div title="Whether the current silhouette is aligned and sharp enough to capture"><small>CAPTURE</small><strong id="captureStatus">SEARCHING</strong></div>
       </div>
     </header>
 
@@ -55,13 +56,13 @@
         <span id="objectiveIcon">◈</span>
         <div><small>FIELD OBJECTIVE</small><strong id="objective">Calm practice — learn the aperture and frame the Jungle Cat</strong></div>
       </div>
-      <div class="reveal-guide" id="revealGuide">SEARCH: shift aperture until foliage separates</div>
+      <div class="reveal-guide" id="revealGuide" aria-live="polite">SEARCH: shift aperture until foliage separates</div>
       <div class="hint" id="hint">Mouse: move/drag nodes · WASD/arrows: move iris · Q/E or wheel: shift pigment · [/] select node · ,/. route rail · Watch target, rails, and eyes</div>
     </section>
 
     <footer>
       <p><span class="dot"></span> APERTURE LINK ACTIVE</p>
-      <p id="status">SEARCHING CHROMATIC FIELD</p>
+      <p id="status" aria-live="polite">SEARCHING CHROMATIC FIELD</p>
     </footer>
   </main>
   <script src="game.js"></script>

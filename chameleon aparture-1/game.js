@@ -13,6 +13,7 @@ const lightBar = document.querySelector('#lightBar i');
 const lightReadout = document.querySelector('.light-readout');
 const railValue = document.getElementById('railValue');
 const gazeValue = document.getElementById('gazeValue');
+const captureStatus = document.getElementById('captureStatus');
 const stageValue = document.getElementById('stageValue');
 const attemptValue = document.getElementById('attemptValue');
 const railRoute = document.getElementById('railRoute');
@@ -779,6 +780,14 @@ function update(time) {
       focusValue.textContent=focus;
       focusMeter.style.width=`${Math.round(crispness*100)}%`;
       focusMeter.style.background=crispness>.75?'#a5ff5a':crispness>.35?'#ffd66e':'#ff7777';
+      captureStatus.className='';
+      if (centered && inFocus && crispness>.65) {
+        captureStatus.textContent=captureHold>0?'HOLDING':'READY';
+        captureStatus.classList.add(captureHold>0?'holding':'ready');
+      } else {
+        captureStatus.textContent=separated?'ALIGN':'SEARCHING';
+        captureStatus.classList.add('not-ready');
+      }
       if (centered && inFocus && crispness>.65) {
         aimSteadyFrames++;
       } else {

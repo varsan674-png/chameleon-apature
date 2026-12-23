@@ -687,7 +687,9 @@ function update(time) {
     });
     gazeThreat=Math.min(100,gazeThreat+exposure*1.15);
   } else {
-    gazeThreat=Math.max(0,gazeThreat-.38);
+    gazeThreat=hardMode
+      ? Math.min(100,gazeThreat+.055)
+      : Math.max(0,gazeThreat-.38);
   }
   if (gazeThreat>=100) {
     predatorOverwhelmed=true;
@@ -699,6 +701,8 @@ function update(time) {
     statusText.textContent='GAZE OVERWHELM — RESETTING FIELD';
     gazeThreat=Math.max(0,gazeThreat-1.4);
     if (gazeThreat<=0) predatorOverwhelmed=false;
+  } else if (hardMode && !activePredators.length && performance.now() >= feedbackUntil) {
+    statusText.textContent='CONSTANT PRESSURE — ROUTE NODES AND KEEP THE IRIS MOVING';
   } else if (activePredators.length && performance.now() >= feedbackUntil) {
     statusText.textContent='ACTIVE PREDATOR GAZE — MOVE / SHIFT FOCUS';
   }
@@ -886,6 +890,10 @@ document.querySelectorAll('[data-level]').forEach(button=>{
   });
 });
 if (hardMode && tutorialCard) tutorialCard.style.display='none';
+if (hardMode) {
+  objective.textContent='Advanced multi-node — route charges and capture under pressure';
+  statusText.textContent='CONSTANT PRESSURE — ROUTE NODES AND KEEP THE IRIS MOVING';
+}
 if (starterMode) {
   objective.textContent='Calm practice — learn the aperture and frame the Jungle Cat';
   statusText.textContent='CALM STARTER FIELD — PRACTICE AT YOUR PACE';

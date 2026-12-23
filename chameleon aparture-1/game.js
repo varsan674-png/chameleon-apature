@@ -17,6 +17,7 @@ const captureStatus = document.getElementById('captureStatus');
 const collisionStatus = document.getElementById('collisionStatus');
 const stageValue = document.getElementById('stageValue');
 const attemptValue = document.getElementById('attemptValue');
+const levelName = document.getElementById('levelName');
 const railRoute = document.getElementById('railRoute');
 const railSafety = document.getElementById('railSafety');
 const revealGuide = document.getElementById('revealGuide');
@@ -988,7 +989,9 @@ canvas.addEventListener('wheel',e=>{
 
 window.addEventListener('resize',resize);
 document.querySelectorAll('[data-level]').forEach(button=>{
-  button.classList.toggle('active',button.dataset.level==='hard'===hardMode);
+  button.classList.toggle('active',
+    (button.dataset.level==='hard' && hardMode) ||
+    (button.dataset.level==='starter' && !hardMode));
   button.addEventListener('click',()=>{
     const base=location.href.split('?')[0];
     location.href=`${base}${button.dataset.level==='hard'?'?level=hard':''}`;
@@ -996,10 +999,14 @@ document.querySelectorAll('[data-level]').forEach(button=>{
 });
 if (hardMode && tutorialCard) tutorialCard.style.display='none';
 if (hardMode) {
+  levelName.textContent='LEVEL 2 · ADVANCED';
+  document.title='Chroma Aperture — Advanced Multi-node';
   objective.textContent='Advanced multi-node — route safely, move quickly, capture precisely';
   statusText.textContent='CONSTANT PRESSURE — ROUTE NODES AND KEEP THE IRIS MOVING';
 }
 if (starterMode) {
+  levelName.textContent='LEVEL 1 · GUIDED';
+  document.title='Chroma Aperture — Guided Starter';
   objective.textContent='Calm practice — learn the aperture and frame the Jungle Cat';
   statusText.textContent='CALM STARTER FIELD — PRACTICE AT YOUR PACE';
 }

@@ -25,6 +25,7 @@ h1 span { color: var(--acid); }
 .light-readout.urgent strong { color:#ff7777; animation:light-pulse .7s steps(2,end) infinite; }
 @keyframes light-pulse { 50% { opacity:.45; } }
 .level-select { display:flex; align-items:center; gap:8px; height:38px; color:#718579; font-size:8px; letter-spacing:.16em; }
+#levelName { min-width:112px;color:#b9d0be; }
 .level-select button { border:1px solid #365244; background:#09130f; color:#9db1a3; padding:5px 9px; font:8px "DM Mono",monospace; cursor:pointer; }
 .level-select button.active { border-color:#a5ff5a; color:#dffff0; background:#17271d; }
 .stage-chip { margin-left:auto; color:#91aa98; }

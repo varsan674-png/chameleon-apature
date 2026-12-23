@@ -767,9 +767,13 @@ function update(time) {
       const inFocus=focusDistance<focusTolerance;
       const crispness=Math.max(0, 1-frameDistance/(hardMode?58:78)) * Math.max(0, 1-focusDistance/focusTolerance);
       const separated=crispness>.32;
-      revealGuide.textContent=separated
-        ? `SHAPE SEPARATING · ${Math.round(crispness*100)}% READABILITY`
-        : 'SEARCH: shift aperture until foliage separates';
+      revealGuide.textContent=hardMode
+        ? (separated
+          ? `MOVE FAST · STAY SHARP · ${Math.round(crispness*100)}% READABILITY`
+          : 'MOVE FAST · ALIGN IRIS AND PIGMENT BEFORE HOLDING')
+        : (separated
+          ? `SHAPE SEPARATING · ${Math.round(crispness*100)}% READABILITY`
+          : 'SEARCH: shift aperture until foliage separates');
       revealGuide.classList.toggle('locked',centered && crispness>.75);
       focusValue.textContent=focus;
       focusMeter.style.width=`${Math.round(crispness*100)}%`;
@@ -799,11 +803,15 @@ function update(time) {
           if (!centered) {
             const horizontal=dx<0?'RIGHT':'LEFT';
             const vertical=dy<0?'DOWN':'UP';
-            statusText.textContent=`CENTER TARGET — MOVE ${Math.abs(dx)>Math.abs(dy)?horizontal:vertical}`;
+            statusText.textContent=!activePredators.length && !watchingPredators.length
+              ? `MOVE QUICKLY · CENTER PRECISELY — ${Math.abs(dx)>Math.abs(dy)?horizontal:vertical}`
+              : `CENTER TARGET — MOVE ${Math.abs(dx)>Math.abs(dy)?horizontal:vertical}`;
           } else {
             statusText.textContent=inFocus
-              ? `HOLD STEADY · EDGE STABILITY ${Math.max(0,Math.min(100,Math.round(aimSteadyFrames/10*100)))}%`
-              : `FOCUS ${Math.round(focusDistance)} OFF — ${direction} pigment`;
+              ? (hardMode
+                ? `HOLD SHARP · MOVE NOW, CONFIRM PRECISELY ${Math.max(0,Math.min(100,Math.round(aimSteadyFrames/10*100)))}%`
+                : `HOLD STEADY · EDGE STABILITY ${Math.max(0,Math.min(100,Math.round(aimSteadyFrames/10*100)))}%`)
+              : `FOCUS ${Math.round(focusDistance)} OFF — ${direction} pigment${hardMode?' · ADJUST QUICKLY':''}`;
           }
         }
       }
@@ -821,7 +829,7 @@ function update(time) {
   } else if (silhouetteTargets[captureIndex]) {
     objective.textContent=starterMode
       ? `Calm practice — frame ${silhouetteTargets[captureIndex].name}`
-      : `Frame ${silhouetteTargets[captureIndex].name}`;
+      : `Advanced challenge — frame ${silhouetteTargets[captureIndex].name} · speed + precision`;
   }
 
   const railConflicts=forbiddenRailContacts();
@@ -928,7 +936,7 @@ document.querySelectorAll('[data-level]').forEach(button=>{
 });
 if (hardMode && tutorialCard) tutorialCard.style.display='none';
 if (hardMode) {
-  objective.textContent='Advanced multi-node — route charges and capture under pressure';
+  objective.textContent='Advanced multi-node — route safely, move quickly, capture precisely';
   statusText.textContent='CONSTANT PRESSURE — ROUTE NODES AND KEEP THE IRIS MOVING';
 }
 if (starterMode) {

@@ -72,9 +72,11 @@ if (previousOutcome) {
 function restartAttempt(outcome) {
   if (terminalTriggered) return;
   terminalTriggered = true;
-  writeSession(outcomeKey, outcome);
+  writeSession(outcomeKey, `${outcome} · NEW ATTEMPT READY`);
   writeSession(attemptKey, String(attempt + 1));
-  location.reload();
+  const level=hardMode?'?level=hard':'';
+  const base=location.href.split('?')[0];
+  location.replace(`${base}${level}`);
 }
 
 const silhouetteTargets = hardMode ? [

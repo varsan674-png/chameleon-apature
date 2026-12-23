@@ -14,6 +14,7 @@ const lightReadout = document.querySelector('.light-readout');
 const railValue = document.getElementById('railValue');
 const gazeValue = document.getElementById('gazeValue');
 const captureStatus = document.getElementById('captureStatus');
+const collisionStatus = document.getElementById('collisionStatus');
 const stageValue = document.getElementById('stageValue');
 const attemptValue = document.getElementById('attemptValue');
 const railRoute = document.getElementById('railRoute');
@@ -44,6 +45,7 @@ let timedOut = false;
 let collisionCooldown = 0;
 let terminalTriggered = false;
 let currentLightRatio = 1;
+let collisionFeedbackUntil = 0;
 
 const attemptKey = 'chroma-aperture-attempt';
 const outcomeKey = 'chroma-aperture-last-outcome';
@@ -704,11 +706,19 @@ function update(time) {
     if (collision) {
       gazeThreat=Math.min(100,gazeThreat+18);
       collisionCooldown=45;
+      collisionFeedbackUntil=performance.now()+2200;
+      collisionStatus.textContent='APERTURE CONTACT';
+      collisionStatus.className='contact';
       canvas.parentElement.classList.remove('collision-flash');
       void canvas.parentElement.offsetWidth;
       canvas.parentElement.classList.add('collision-flash');
       if (performance.now() >= feedbackUntil) statusText.textContent='CONTACT! PREDATOR COLLISION';
     }
+  }
+  if (collisionFeedbackUntil && performance.now()>collisionFeedbackUntil) {
+    collisionFeedbackUntil=0;
+    collisionStatus.textContent='CLEAR';
+    collisionStatus.className='clear';
   }
 
   if (activePredators.length) {
@@ -908,6 +918,9 @@ canvas.addEventListener('pointerup', ()=>{
     const alternatives=safeAlternateRails(nodeIndex)
       .filter(rail=>!railMoveCausesNodeCollision(nodeIndex,rail))
       .map(rail=>railNames[rail]).join(' ');
+    collisionStatus.textContent=railMoveForbidsCharge(nodeIndex,targetRail)?'CHARGE CONFLICT':'NODE SPACING';
+    collisionStatus.className='blocked';
+    collisionFeedbackUntil=performance.now()+2200;
     statusText.textContent=`MOVE BLOCKED: destination unsafe · safe rails ${alternatives || 'none'}`;
   } else {
     if (nodes[nodeIndex].rail!==targetRail) tutorialNodeMoved=true;
@@ -935,6 +948,9 @@ window.addEventListener('keydown',e=>{
     if (targetRail===nodes[nodeIndex].rail) {
       statusText.textContent='NODE ALREADY AT THAT RAIL EDGE';
     } else if (railMoveBlocked(nodeIndex,targetRail)) {
+      collisionStatus.textContent=railMoveForbidsCharge(nodeIndex,targetRail)?'CHARGE CONFLICT':'NODE SPACING';
+      collisionStatus.className='blocked';
+      collisionFeedbackUntil=performance.now()+2200;
       statusText.textContent=`KEYBOARD MOVE BLOCKED · TRY A SAFE RAIL`;
     } else {
       nodes[nodeIndex].rail=targetRail;

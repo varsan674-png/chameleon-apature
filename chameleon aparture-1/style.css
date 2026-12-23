@@ -16,6 +16,9 @@ h1 span { color: var(--acid); }
 #captureStatus.ready { color: #a5ff5a; }
 #captureStatus.holding { color: #ffd66e; }
 #captureStatus.not-ready { color: #91aa98; }
+#collisionStatus.contact { color:#ff7777; text-shadow:0 0 8px rgba(255,119,119,.45); }
+#collisionStatus.blocked { color:#ffd66e; }
+#collisionStatus.clear { color:#91aa98; }
 .light-readout { min-width:76px; }
 .light-readout span { display:block; height:3px; margin-top:2px; background:#203129; overflow:hidden; }
 .light-readout span i { display:block; height:100%; width:100%; background:#a5ff5a; box-shadow:0 0 8px #a5ff5a; transition:width .15s linear, background .15s linear; }

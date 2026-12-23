@@ -237,6 +237,14 @@ function drawVines(time) {
     ctx.strokeStyle=hsla((hueFor(focus)+i*9)%360,62,34,.13);
     ctx.lineWidth=2+(i%3);
     ctx.stroke();
+
+    ctx.fillStyle=hsla((hueFor(focus)+i*17)%360,72,48,.09);
+    for(let y=h*.16+i*31;y<h;y+=90) {
+      const drift=Math.sin(i*2.1+y*.012+time*.00035)*38;
+      ctx.beginPath();
+      ctx.ellipse(x+drift+(i%2?12:-12),y,5+(i%3),12+(i%4),.55*(i%2?-1:1),0,Math.PI*2);
+      ctx.fill();
+    }
   }
   ctx.restore();
 }
@@ -288,6 +296,12 @@ function drawPredatorEyes(time) {
       ctx.lineWidth=9;
       ctx.beginPath();
       ctx.moveTo(-32,18); ctx.bezierCurveTo(-10,-20,12,22,34,-16);
+      ctx.stroke();
+      ctx.strokeStyle=`rgba(${90+index*8},${150+index*4},${95+index*3},${.10+index*.008})`;
+      ctx.lineWidth=3;
+      ctx.beginPath();
+      ctx.moveTo(-18,-18); ctx.quadraticCurveTo(-4,-38,12,-16);
+      ctx.moveTo(18,-18); ctx.quadraticCurveTo(32,-38,38,-12);
       ctx.stroke();
     }
     ctx.fillStyle=`rgba(32,52,35,${alpha*.48})`;
